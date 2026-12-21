@@ -30,7 +30,7 @@ jobs:
       contents: write # Create and update one draft release.
       pull-requests: read # Read merged PR titles and labels to build the notes.
     steps:
-      - uses: release-drafter/release-drafter@v7
+      - uses: release-drafter/release-drafter@v8
         with:
           config-name: release-drafter.yml
         env:
