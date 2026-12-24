@@ -8,6 +8,9 @@ conta e sem chave.** Portão provado, Postgres de verdade, cofre com envelope
 AES-256-GCM e RLS de papel restrito, três coletores (fal, DeepInfra, OpenRouter)
 e 648 modelos no catálogo. **Nenhuma geração ainda** — é o próximo marco.
 
+O `docker compose up` do M1 é provado no CI: o job `compose-smoke` roda os comandos
+do README, cria a conta, derruba o banco e restaura um backup.
+
 O índice foi antecipado a pedido, fora da ordem da tabela abaixo (lá ele é M6):
 sem ver o preço de tudo, ninguém sabe de qual provedor vale a pena colar a chave.
 A tela usa o rótulo **M3** por causa disso; a tabela de marcos guarda a ordem
