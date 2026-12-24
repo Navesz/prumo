@@ -1,0 +1,77 @@
+/*
+ * The data-* variants the shadcn components are written against.
+ *
+ * Copied from `shadcn/tailwind.css`, shadcn 4.19.0, MIT. The notice is in
+ * THIRD_PARTY.md. It used to be imported from the `shadcn` package, which is a
+ * command line tool: that one import put an MCP SDK, Express and Hono in the
+ * production install, and with them half of the 26 findings of `npm audit`.
+ *
+ * Deleting this file does not break the build, and that is the trap. Tailwind 4
+ * has data-* variants of its own, so `data-active:` still compiles, but to
+ * `[data-active]`: present, with any value. A component that writes
+ * `data-active="false"` would then be painted as active. These definitions
+ * exclude "false" and also accept `data-state="active"`.
+ *
+ * Only the variants were copied. The original also has the accordion keyframes
+ * and the `scroll-fade` and `shimmer` utilities; no component here uses them.
+ */
+
+@custom-variant data-open {
+  &:where([data-state='open']),
+  &:where([data-open]:not([data-open='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state='closed']),
+  &:where([data-closed]:not([data-closed='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-checked {
+  &:where([data-state='checked']),
+  &:where([data-checked]:not([data-checked='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-unchecked {
+  &:where([data-state='unchecked']),
+  &:where([data-unchecked]:not([data-unchecked='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-selected {
+  &:where([data-selected='true']) {
+    @slot;
+  }
+}
+
+@custom-variant data-disabled {
+  &:where([data-disabled='true']),
+  &:where([data-disabled]:not([data-disabled='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-active {
+  &:where([data-state='active']),
+  &:where([data-active]:not([data-active='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-horizontal {
+  &:where([data-orientation='horizontal']) {
+    @slot;
+  }
+}
+
+@custom-variant data-vertical {
+  &:where([data-orientation='vertical']) {
+    @slot;
+  }
+}
