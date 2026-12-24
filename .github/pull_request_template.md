@@ -44,7 +44,7 @@ money before anyone notices.
       user's key to the log. HTTP client is `fetch`/undici
 - [ ] No route reveals a stored credential, including masked, including
       "just the prefix", including behind an admin flag. The UI shows
-      `ultimos4` and `verificada_em`
+      the last four characters and the date of the last check
 - [ ] Outbound destinations still come from the closed list in code — no
       endpoint read from the database, from user input, or from a provider
       response
@@ -59,7 +59,7 @@ money before anyone notices.
       — zero rows affected means the ceiling was hit. No read-then-check
 - [ ] `preco_snapshot` is still written by value. Referencing `preco_id` would
       let a catalog update rewrite spend history retroactively, with nothing red
-- [ ] New price rows carry `fonte`, `coletado_em` and `metodo`
+- [ ] New price rows carry `source`, `collectedAt` and `method`
 - [ ] `lancamento` is still append-only, with `origem` (`exato` / `derivado` /
       `estimado`) visible wherever the number is shown. Selling an estimate as a
       fact is the one failure that discredits the whole platform
@@ -92,8 +92,8 @@ money before anyone notices.
 - [ ] Portuguese documents (`PLANO.md`, `docs/ESQUEMA.md`,
       `docs/PROVEDORES.md`, `README.pt-BR.md`, `.ai/`) and English documents
       still agree with each other and with the code
-- [ ] No document now implies a feature works today that does not. Prumo is at
-      M0/M1: no product functionality exists yet
+- [ ] No document now implies a feature works today that does not. Nothing
+      generates an image yet
 
 ## Evidence
 

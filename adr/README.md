@@ -2,7 +2,7 @@
 
 Decisions that are expensive to reverse, with the reasoning that produced them and the measurement that would overturn them.
 
-Every record here predates the product. Prumo is at M0/M1 — the verification gate and the empty vertical skeleton — and **no product feature exists yet**. Nothing in this directory describes running software. Where a record states a number that was measured, it names the measurement; where it states a number that was assumed, it says so.
+The first twelve records predate the code. Some of what they decided runs today: money as an integer (0003), the key vault (0004), the cap in the `WHERE` clause (0007), oRPC (0011), the day cap (0012). The queue, the leases and the gallery (0008, 0009, 0010) wait for the studio, which **does not exist yet**. Where a record states a number that was measured, it names the measurement; where it states a number that was assumed, it says so.
 
 ## Index
 
@@ -55,4 +55,4 @@ Open one before merging a change that affects: the public HTTP contract, the mon
 - 🧪 decided but not measured
 - 🔴 blocks code — an open question that stops work until it is answered
 
-Treating 🧪 as ✅ is the mistake the marks exist to prevent. This architecture is 🧪 nearly everywhere: the project it inherits its reasoning from has no backend at all.
+Treating 🧪 as ✅ is the mistake the marks exist to prevent. The studio is 🧪 from end to end: the project it inherits its reasoning from has no backend at all.

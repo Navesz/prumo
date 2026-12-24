@@ -4,17 +4,21 @@ All notable changes to Prumo are documented here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
-Nothing has been tagged and no product feature works. What exists is the
-decided architecture and the toolchain that will refuse a bad commit. M0
-(foundation and gate) and M1 (empty vertical skeleton) are the milestones under
-construction; nothing below describes running behaviour.
+Nothing has been tagged. What runs is the price index, public and self-hosted, and in
+a self-hosted instance also accounts, the key vault and the spending caps. Nothing
+generates an image yet.
 
 `CITATION.cff` carries `0.1.0` as the version to cite for the repository in this
-pre-release state. The first tagged release is cut when M1's acceptance proof
-passes, and it gets its own section here.
+pre-release state. The first tagged release gets its own section here.
 
 ### Added
 
+- The price index: what each provider charges for one image, for models at fal, DeepInfra and OpenRouter, with the source, the date and the method of each price.
+- Accounts and sessions. The first account owns the instance. Each user's rows are closed to the others by row level security, under a role that cannot bypass it ([ADR 0013](adr/0013-application-runs-as-a-restricted-role.md)).
+- The key vault: a provider key is stored encrypted (AES-256-GCM, one data key per credential), checked with the provider where a free call exists, and never sent back ([ADR 0004](adr/0004-server-side-key-vault.md)).
+- A monthly and a daily spending cap, and the reservation that refuses to go over it. Nothing spends yet.
+- `docs/STUDIO.md`: the design of the part that will generate images, out of the README and corrected against the code.
+- `scripts/readme-film.mjs` films the price page for the README.
 - Build plan (`PLANO.md`): one Node binary serving HTTP, worker and SSE selected by `PRUMO_PAPEL`; two compose services; money as integer nano-USD; the spending ceiling enforced by a conditional `UPDATE` instead of a prior check; the queue ordered by deadline rather than arrival, because a FLUX output URL lives ten minutes and a late worker loses an image that was already paid for.
 - Database design (`docs/ESQUEMA.md`): 21 tables, with the reasoning for the six that carry the architecture — `orcamento`, `slot_provedor`, `tarefa`, `geracao`, `lancamento`, `credencial_provedor` — including why `CHECK (gasto + reservado <= teto)` is forbidden and why the vault's AAD is recomputed rather than stored.
 - Provider survey (`docs/PROVEDORES.md`): thirteen providers read against their official documentation on 2026-08-24, with auth header, mode, cost-on-response, output lifetime, rate limits, traps and sources per provider. Documentation reading only — no provider was called with a real key, and unconfirmed lines are marked as such.
@@ -34,6 +38,9 @@ passes, and it gets its own section here.
 
 ### Changed
 
+- The README is about the price index, which exists, and not about the studio, which does not. It went from 24 to 6 kB, in both languages.
+- `SECURITY.md`, `THIRD_PARTY.md`, `CONTRIBUTING.md`, the plan and the agent instructions describe what runs. They still said that there was no account, no vault and no `package.json`.
+- CI runs every command of the README. The one that fills the index runs to the end in the Docker image, against its database, with the recorded answers of the providers.
 - `GET /api/catalog` sends the price as stated in `price`, next to the cost, and with it `endpoint`, `license`, `priceSince` and `retiresAt`. The contract is 0.4.0.
 - The price index is one table on one logarithmic ruler, with the lowest and the highest price of each model on it. Generating, editing and tools are three lists and never one ranking. Two prices that differ by less than 5% used to be called the same; now both are shown, with `1.04×` beside them.
 - The arithmetic of a price moved from the server to `packages/catalog`.
@@ -71,13 +78,8 @@ passes, and it gets its own section here.
 
 ### Not yet true
 
-Everything the product is for. Before the first tag, M0 has to make
-`npm run verificar` complete in under two minutes and prove it fails on a
-planted error and a planted boundary violation, with branch protection,
-gitleaks and Dependabot on; then M1 has to bring `docker compose up -d` in three
-commands, migrations on boot under an advisory lock, a boot that refuses to
-start while naming the missing variable, a ts-rest contract typing both ends
-with response validation on, and row-level security with a passing isolation
-test where tenant A reaches nothing of tenant B.
+- No image is generated. There is no provider adapter, queue, worker, gallery or ledger. The next milestone is one image from one model, with its cost taken out of the cap ([docs/STUDIO.md](docs/STUDIO.md)).
+- Ten providers in the plan have no price in the index.
+- No price was compared with an invoice.
 
 [Unreleased]: https://github.com/Navesz/prumo/commits/main

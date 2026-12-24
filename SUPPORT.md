@@ -2,7 +2,7 @@
 
 Prumo is an early open-source project maintained on a best-effort basis. There is no guaranteed response time and no commercial support.
 
-**Nothing generates an image yet.** M0 and M1 are under construction: there is no release, no running instance, and no product feature. Until that changes, the useful questions are about the design, the database schema, the provider survey, and how to contribute — not about how to fix a generation.
+**Nothing generates an image yet.** What runs is the [price index](https://navesz.github.io/prumo/), and in a self-hosted instance also accounts, the key vault and the spending caps. There is no release. What this page says about generations, the ledger and refunds is for the day the [studio](docs/STUDIO.md) exists.
 
 ## Where to ask
 

@@ -67,5 +67,5 @@ body:
       options:
         - label: This report contains no API key and no unredacted log or request.
           required: true
-        - label: I checked that the document is not deliberately describing a milestone that has not shipped. Prumo is at M0/M1 and the plan says so in the open.
+        - label: I checked that the document is not deliberately describing a milestone that has not shipped. The studio (docs/STUDIO.md) is a design, and says so.
           required: true
