@@ -56,6 +56,6 @@ for (const { name, process: child } of children) {
   child.on('exit', (code) => {
     if (stopping) return
     process.stderr.write(`\nThe ${name} stopped (exit code ${code}). Stopping the rest.\n`)
-    stop(code || 1)
+    stop(1)
   })
 }
