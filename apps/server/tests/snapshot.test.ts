@@ -131,7 +131,9 @@ describe('a price that changes', () => {
     (async (input) => {
       const answer = await recorded(input)
       if (!String(input).endsWith('/models/list')) return answer
-      return new Response(JSON.stringify(edit((await answer.json()) as never)))
+      return new Response(
+        JSON.stringify(edit((await answer.json()) as Array<Record<string, unknown>>)),
+      )
     }) satisfies Fetch
   const dev = 'black-forest-labs/FLUX-1-dev'
 
