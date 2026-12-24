@@ -1,0 +1,1151 @@
+/*
+ * The price pages.
+ *
+ * Written as rules and not as utility classes for one reason: every row of the table is
+ * also in a file on disk, 552 of them, and a class name per cell is a tenth of the size
+ * of twelve utilities per cell.
+ *
+ * The page is a datasheet: conditions at the top, one ruler, numbers under it. Hairlines
+ * separate things and nothing sits in a box. Brass marks the lowest price, and nothing
+ * else on the page is that colour except what can be pressed.
+ */
+@layer components {
+  .page {
+    --gutter: clamp(1rem, 4vw, 2.5rem);
+    --quiet: var(--muted-foreground);
+    --line: color-mix(in oklab, var(--border) 75%, transparent);
+    --grid-major: color-mix(in oklab, var(--border) 85%, transparent);
+    --grid-minor: color-mix(in oklab, var(--border) 38%, transparent);
+
+    max-inline-size: 82rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+    padding-block-end: 4rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .page :is(a, button, select, input, [tabindex]):focus-visible,
+  .option:has(input:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--primary);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--primary) 45%, transparent);
+    text-underline-offset: 0.2em;
+  }
+  .link:hover {
+    text-decoration-color: currentcolor;
+  }
+  .link:disabled {
+    visibility: hidden;
+  }
+  .link-quiet {
+    color: var(--quiet);
+    text-decoration-color: var(--line);
+  }
+  .link svg {
+    inline-size: 0.85em;
+    block-size: 0.85em;
+    flex: none;
+  }
+
+  .field {
+    block-size: 2.25rem;
+    padding-inline: 0.625rem;
+    border: 1px solid var(--input);
+    border-radius: 4px;
+    background: var(--background);
+    color: inherit;
+  }
+  .field-number {
+    font-family: var(--font-mono);
+    text-align: end;
+  }
+  .field[aria-invalid='true'] {
+    border-color: var(--falha-fg);
+  }
+
+  /*
+   * Plex Sans and not Plex Mono for the money. Its digits have one width too, so the
+   * decimal points still line up, and its zero is empty: in the mono every zero carries a
+   * dot, and a column of prices is mostly zeros.
+   */
+  .amount,
+  .tick,
+  .cell-gap {
+    font-variant-numeric: tabular-nums;
+  }
+  .amount-quiet {
+    color: var(--quiet);
+  }
+  .route {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--quiet);
+    overflow-wrap: anywhere;
+  }
+  .missing {
+    color: var(--quiet);
+  }
+
+  /* --- the top line --- */
+
+  .masthead {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    min-block-size: 3.5rem;
+    border-block-end: 1px solid var(--line);
+  }
+  .skip {
+    position: absolute;
+    inset-block-start: 0.625rem;
+    inset-inline-start: 0;
+    z-index: 30;
+    padding: 0.5rem 0.75rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    translate: 0 -200%;
+  }
+  .skip:focus {
+    translate: 0;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.0625rem;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+  }
+  .brand strong {
+    font-weight: 600;
+  }
+  .bob {
+    inline-size: 0.875rem;
+    block-size: 1.5rem;
+  }
+  .bob-line {
+    stroke: var(--quiet);
+    stroke-width: 1;
+  }
+  .bob-weight {
+    fill: var(--primary);
+  }
+  .tagline,
+  .masthead-note {
+    color: var(--quiet);
+    font-size: 0.8125rem;
+  }
+  .masthead-end {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-inline-start: auto;
+    font-size: 0.8125rem;
+  }
+  .masthead-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .languages {
+    display: flex;
+  }
+  .languages button {
+    min-inline-size: 2rem;
+    block-size: 2rem;
+    color: var(--quiet);
+  }
+  .languages button[aria-pressed='true'] {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  /* --- the question and its answer --- */
+
+  .question {
+    padding-block: 2.25rem 1.75rem;
+  }
+  .question h1 {
+    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    text-wrap: balance;
+  }
+  .answer {
+    max-inline-size: 58rem;
+    margin-block-start: 0.75rem;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    color: color-mix(in oklab, var(--foreground) 82%, transparent);
+    text-wrap: pretty;
+  }
+  .answer b {
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .answer .answer-factor {
+    color: var(--primary);
+  }
+  .answer-model {
+    color: var(--foreground);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--input);
+    text-underline-offset: 0.2em;
+  }
+  .answer-quiet,
+  .answer.answer-quiet {
+    color: var(--quiet);
+  }
+  .answer-date {
+    display: none;
+  }
+  .maker {
+    margin-inline-start: 0.75rem;
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--quiet);
+  }
+  .back {
+    margin-block-end: 1rem;
+    text-decoration: none;
+  }
+
+  /* --- the conditions --- */
+
+  .conditions {
+    border-block: 1px solid var(--line);
+  }
+  .conditions-summary {
+    display: none;
+  }
+  .conditions-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .choice {
+    padding-block: 0.75rem;
+    padding-inline-end: 1.75rem;
+  }
+  .choice + .choice {
+    padding-inline-start: 1.75rem;
+    border-inline-start: 1px solid var(--line);
+  }
+  .choice legend {
+    float: inline-start;
+    inline-size: 100%;
+    font-size: 0.75rem;
+    color: var(--quiet);
+  }
+  .choice-options {
+    clear: both;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.125rem;
+    min-block-size: 2.25rem;
+  }
+  .choice-other {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .choice-hint {
+    max-inline-size: 11rem;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--quiet);
+  }
+  .conditions-reset {
+    margin-inline-start: auto;
+    align-self: center;
+    font-size: 0.8125rem;
+  }
+
+  .option {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.25rem;
+    color: var(--quiet);
+    cursor: pointer;
+  }
+  /* Out of sight and still there: the arrow keys, the label and the form need it. */
+  .option input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+  .choice .option span {
+    font-variant-numeric: tabular-nums;
+  }
+  .option:hover {
+    color: var(--foreground);
+  }
+  .option:has(input:checked) {
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--primary);
+  }
+
+  /* --- the filters --- */
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding-block: 1.25rem 0.75rem;
+    scroll-margin-block-start: 1rem;
+  }
+  .jobs {
+    display: flex;
+    gap: 1.25rem;
+    margin-inline-end: 0.75rem;
+    font-size: 0.9375rem;
+  }
+  .jobs small {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--quiet);
+    font-variant-numeric: tabular-nums;
+  }
+  .search {
+    position: relative;
+    flex: 0 1 17rem;
+  }
+  .search .field {
+    inline-size: 100%;
+    padding-inline-start: 2rem;
+  }
+  .search svg {
+    position: absolute;
+    inset-block-start: 0.6875rem;
+    inset-inline-start: 0.625rem;
+    inline-size: 0.875rem;
+    color: var(--quiet);
+    block-size: 0.875rem;
+    pointer-events: none;
+  }
+  .sort-menu {
+    display: none;
+  }
+  .found {
+    padding-block-end: 0.75rem;
+    color: var(--quiet);
+  }
+  .found .link {
+    margin-inline-start: 0.75rem;
+  }
+
+  /* --- the table --- */
+
+  .prices {
+    --side: calc(var(--amount) + 7rem);
+    --columns: minmax(12rem, 1.35fr) var(--side) minmax(13rem, 2.4fr) var(--side) 4.5rem 1.75rem;
+    --row: 3.25rem;
+
+    display: block;
+    isolation: isolate;
+    inline-size: 100%;
+  }
+  /* Nothing in this job is sold twice, so the two columns would be empty in every row. */
+  .prices.has-no-gap {
+    --columns: minmax(12rem, 2fr) var(--side) minmax(14rem, 3fr) 1.75rem;
+  }
+  .prices.has-no-gap :is(.cell-highest, .cell-gap) {
+    display: none;
+  }
+  .prices :is(thead, tbody) {
+    display: block;
+  }
+  .prices tr:not(.divider, .detail) {
+    display: grid;
+    grid-template-columns: var(--columns);
+    align-items: center;
+  }
+  .prices :is(th, td) {
+    text-align: start;
+    font-weight: 400;
+  }
+
+  .prices thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 20;
+    background: var(--background);
+    border-block-end: 1px solid var(--input);
+  }
+  .prices thead tr {
+    block-size: 2.25rem;
+    font-size: 0.75rem;
+    color: var(--quiet);
+  }
+  .sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: 2.25rem;
+    white-space: nowrap;
+  }
+  .sort:hover,
+  .sort.is-active {
+    color: var(--foreground);
+  }
+  .sort svg {
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    color: var(--primary);
+  }
+  .prices thead .cell-lowest .sort,
+  .prices thead .cell-highest {
+    padding-inline-start: 2.25rem;
+  }
+
+  .row {
+    min-block-size: var(--row);
+    border-block-end: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .row.is-open {
+    border-block-end-color: transparent;
+  }
+  /* The tint reaches past the text on both sides, and the lines and the numbers stay on
+     the same edges as the rest of the page. */
+  :is(.row, .detail) {
+    position: relative;
+  }
+  :is(.row:hover, .row.is-open, .detail)::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.75rem;
+    z-index: -1;
+    background: var(--card);
+  }
+  .row .cell-model {
+    display: flex;
+    flex-direction: column;
+    gap: 0.0625rem;
+    padding-block: 0.4375rem;
+    padding-inline-end: 1rem;
+    min-inline-size: 0;
+  }
+  .model-name {
+    text-align: start;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .model-maker {
+    font-size: 0.75rem;
+    color: var(--quiet);
+  }
+  .row .route {
+    font-size: 0.6875rem;
+  }
+
+  :is(.cell-lowest, .cell-highest) {
+    display: grid;
+    grid-template-columns: var(--amount) 1fr;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  .prices thead :is(.cell-lowest, .cell-highest) {
+    display: block;
+  }
+  :is(.cell-lowest, .cell-highest) .amount {
+    text-align: end;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .cell-highest .amount {
+    color: color-mix(in oklab, var(--foreground) 78%, transparent);
+  }
+  :is(.cell-lowest, .cell-highest) .missing {
+    grid-column: 1 / -1;
+    padding-inline-start: 2.25rem;
+  }
+  .provider {
+    font-size: 0.8125rem;
+    color: var(--quiet);
+  }
+  .cell-lowest .provider {
+    color: var(--foreground);
+  }
+  .cell-lowest .provider {
+    position: relative;
+  }
+  /* Out of the flow, so the price and the name stay on the line of the row. */
+  .until {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    white-space: nowrap;
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    color: var(--teto-fg);
+  }
+
+  .prices .cell-gap {
+    text-align: end;
+  }
+  .cell-gap strong {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .cell-gap .sort {
+    float: inline-end;
+  }
+  .same {
+    font-size: 0.8125rem;
+    color: var(--quiet);
+  }
+  .cell-toggle {
+    display: flex;
+    justify-content: end;
+    color: var(--quiet);
+  }
+  .cell-toggle svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+    transition: rotate 0.15s;
+  }
+  .is-open .cell-toggle svg {
+    rotate: 180deg;
+  }
+
+  /* --- the ruler, and the marks on it --- */
+
+  .cell-scale {
+    position: relative;
+    align-self: stretch;
+    margin-inline: 1rem;
+  }
+  .track {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: 0.75rem;
+  }
+  .row .track {
+    background: var(--grid);
+  }
+  .tick {
+    position: absolute;
+    inset-block-end: 0.375rem;
+    translate: -50%;
+    font-size: 0.75rem;
+  }
+  .tick::after {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(100% + 0.0625rem);
+    inset-inline-start: 50%;
+    inline-size: 1px;
+    block-size: 0.3125rem;
+    background: var(--input);
+  }
+  .tick-major {
+    color: var(--foreground);
+  }
+  .span {
+    position: absolute;
+    inset-block-start: calc(50% - 1px);
+    block-size: 2px;
+    background: color-mix(in oklab, var(--primary) 55%, var(--background));
+    transition:
+      inset-inline-start 0.25s,
+      inline-size 0.25s;
+  }
+  .mark {
+    position: absolute;
+    inset-block-start: 50%;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border: 2px solid var(--quiet);
+    border-radius: 50%;
+    background: var(--background);
+    translate: -50% -50%;
+    transition: inset-inline-start 0.25s;
+  }
+  .mark-lowest {
+    z-index: 1;
+    border-color: var(--primary);
+    background: var(--primary);
+  }
+  .plumb-track {
+    pointer-events: none;
+  }
+  .plumb {
+    position: absolute;
+    inset-block-start: 100%;
+    inline-size: 1px;
+    background: color-mix(in oklab, var(--primary) 70%, transparent);
+  }
+  .plumb::before {
+    content: attr(data-reading);
+    position: absolute;
+    inset-block-end: calc(100% + 0.1875rem);
+    inset-inline-start: 50%;
+    translate: -50%;
+    padding: 0.125rem 0.375rem;
+    border-radius: 3px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font: 500 0.6875rem/1.3 var(--font-mono);
+    white-space: nowrap;
+  }
+  .plumb::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 50%;
+    inline-size: 0.5rem;
+    block-size: 0.875rem;
+    translate: -50% -0.125rem;
+    background: var(--primary);
+    clip-path: polygon(22% 0, 78% 0, 100% 32%, 50% 100%, 0 32%);
+  }
+  .plumb[hidden] {
+    display: none;
+  }
+
+  .divider,
+  .divider th {
+    display: block;
+  }
+  .divider th {
+    padding-block: 1.75rem 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--quiet);
+    border-block-end: 1px solid var(--line);
+  }
+  .show-all {
+    inline-size: 100%;
+    min-block-size: 3rem;
+    color: var(--primary);
+    border-block-end: 1px solid var(--line);
+  }
+  .show-all:hover {
+    background: var(--card);
+  }
+  .unpriced {
+    display: block;
+    padding-block: 1rem;
+    color: var(--quiet);
+    text-align: center;
+  }
+  .empty {
+    padding-block: 4rem;
+    text-align: center;
+    border-block: 1px solid var(--line);
+    color: var(--quiet);
+  }
+  .empty strong {
+    font-weight: 500;
+    color: var(--foreground);
+  }
+
+  /* --- one row, opened --- */
+
+  .detail,
+  .detail > td {
+    display: block;
+  }
+  .detail > td {
+    padding-block-end: 1rem;
+    border-block-end: 1px solid var(--line);
+  }
+  .detail-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    padding-block-start: 0.875rem;
+    border-block-start: 1px solid var(--line);
+  }
+  .offer {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1.35fr) var(--amount) minmax(18rem, 3.2fr) 14rem;
+    gap: 0.25rem 1.75rem;
+    align-items: baseline;
+    padding-block: 0.75rem;
+    border-block-start: 1px solid var(--line);
+  }
+  /* In the table the columns are the ones of the table, so an opened row reads down the
+     same line of prices. */
+  .prices .offer {
+    grid-template-columns: var(--columns);
+    column-gap: 0;
+  }
+  .prices .offer-price {
+    inline-size: var(--amount);
+  }
+  .prices .offer-formula {
+    grid-column: 3;
+    padding-inline: 1.75rem 1.5rem;
+  }
+  .prices .offer-source {
+    grid-column: 4 / -1;
+  }
+  .has-no-gap :is(.offer-formula, .offer-source) {
+    grid-column: 3 / -1;
+    grid-row: 1;
+  }
+  .has-no-gap .offer-formula {
+    padding-inline-end: 15rem;
+  }
+  .has-no-gap .offer-source {
+    justify-self: end;
+    inline-size: 13.5rem;
+  }
+  .offers-page {
+    border-block-end: 1px solid var(--line);
+  }
+  .offer-where {
+    display: flex;
+    flex-direction: column;
+  }
+  .offer-provider {
+    font-weight: 500;
+  }
+  .offer-price {
+    text-align: end;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .offer-price .missing {
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+  .formula {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+  .formula-result {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+  .formula-quiet,
+  .remark {
+    color: var(--quiet);
+  }
+  .remark {
+    font-size: 0.8125rem;
+  }
+  .remark-warning {
+    color: var(--teto-fg);
+  }
+  .tiers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    font-size: 0.75rem;
+    color: var(--quiet);
+  }
+  .tier-used {
+    color: var(--foreground);
+  }
+  .offer-source {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    font-size: 0.8125rem;
+    color: var(--quiet);
+  }
+
+  /* --- a model's own page --- */
+
+  .block {
+    margin-block-start: 2.5rem;
+  }
+  .page :is(h2, h3) {
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  .page h2 {
+    font-size: 1rem;
+  }
+  .block h2 {
+    margin-block-end: 0.75rem;
+  }
+  .block h2 small {
+    margin-inline-start: 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--quiet);
+  }
+  .block-hint {
+    margin-block: -0.5rem 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--quiet);
+  }
+  .by-size {
+    margin-block-start: 1.75rem;
+  }
+  .by-size .block-hint {
+    margin-block: 0.125rem 0.5rem;
+  }
+  .by-size-scroll {
+    overflow-x: auto;
+  }
+  .by-size table {
+    inline-size: 100%;
+    min-inline-size: 46rem;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  .by-size :is(th, td) {
+    padding: 0.5rem 0.75rem;
+    text-align: end;
+    font-weight: 400;
+    white-space: nowrap;
+    border-block-end: 1px solid var(--line);
+  }
+  .by-size thead th {
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--quiet);
+    border-block-end-color: var(--input);
+  }
+  .by-size .is-current {
+    color: var(--foreground);
+    box-shadow: inset 0 -2px 0 var(--primary);
+  }
+  .by-size tr > :first-child {
+    inline-size: 30%;
+    padding-inline-start: 0;
+    text-align: start;
+    white-space: normal;
+  }
+  .is-lowest,
+  .is-lowest .amount-quiet {
+    color: var(--primary);
+  }
+
+  .history li {
+    display: grid;
+    grid-template-columns: minmax(11rem, 1.3fr) minmax(0, 2.6fr) minmax(12rem, 1fr);
+    gap: 0.25rem 1.5rem;
+    align-items: center;
+    padding-block: 0.625rem;
+    border-block-start: 1px solid var(--line);
+  }
+  .history-line {
+    position: relative;
+    block-size: 2.5rem;
+    margin-inline-end: 0.5rem;
+  }
+  .history-line svg {
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .history-line path {
+    fill: none;
+    stroke: color-mix(in oklab, var(--primary) 55%, var(--background));
+    stroke-width: 2px;
+  }
+  .history-line .mark {
+    inset-inline-start: 100%;
+  }
+  .history-text {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.8125rem;
+    color: var(--quiet);
+  }
+  .history-steps {
+    font-variant-numeric: tabular-nums;
+  }
+  .history-steps span + span::before {
+    content: ' → ';
+  }
+  .history-steps span:last-child {
+    color: var(--foreground);
+  }
+
+  .history-still {
+    color: var(--quiet);
+  }
+
+  /* --- under the table --- */
+
+  .about {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 2rem 3rem;
+    margin-block-start: 3.5rem;
+    color: var(--quiet);
+  }
+  .about h2 {
+    margin-block-end: 0.625rem;
+    color: var(--foreground);
+  }
+  .about :is(p, ul) + :is(p, h2) {
+    margin-block-start: 0.75rem;
+  }
+  .about ul + h2 {
+    margin-block-start: 1.75rem;
+  }
+  .about .link {
+    display: inline;
+  }
+  .tally {
+    margin-block-start: 0.5rem;
+  }
+  .tally li {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    gap: 0.75rem;
+  }
+  .tally span {
+    text-align: end;
+    font-family: var(--font-mono);
+    color: var(--foreground);
+  }
+  .readings li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 1rem;
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--line);
+  }
+  .readings strong {
+    font-weight: 500;
+    color: var(--foreground);
+  }
+  .readings-count,
+  .readings .remark-warning {
+    grid-column: 1 / -1;
+    font-size: 0.8125rem;
+  }
+
+  /* --- narrower than the six columns need --- */
+
+  @media (width < 68rem) {
+    .prices {
+      --side: calc(var(--amount) + 5.75rem);
+      --columns: minmax(9rem, 1.2fr) var(--side) minmax(8rem, 1.6fr) var(--side) 4.25rem 1.5rem;
+    }
+    :is(.cell-lowest, .cell-highest) {
+      gap: 0.5rem;
+    }
+    .tick:not(.tick-major) {
+      display: none;
+    }
+  }
+
+  @media (width < 48rem) {
+    .tagline,
+    .masthead-note {
+      display: none;
+    }
+    .question {
+      padding-block: 1.25rem 1rem;
+    }
+    .answer {
+      margin-block-start: 0.5rem;
+      font-size: 0.9375rem;
+    }
+    .answer-date {
+      display: inline;
+    }
+    .maker {
+      display: block;
+      margin-inline-start: 0;
+    }
+
+    .conditions-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-block-size: 2.75rem;
+      font-size: 0.8125rem;
+      color: var(--quiet);
+      font-variant-numeric: tabular-nums;
+    }
+    .conditions-summary .link {
+      min-block-size: 2.75rem;
+    }
+    .conditions-form {
+      display: none;
+    }
+    .conditions-form.is-open {
+      display: block;
+      border-block-start: 1px solid var(--line);
+      padding-block-end: 0.5rem;
+    }
+    .choice {
+      padding: 0.625rem 0 0;
+    }
+    .choice + .choice {
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+    .option {
+      min-block-size: 2.75rem;
+    }
+
+    .filters {
+      gap: 0.5rem;
+      padding-block: 0.375rem 0.75rem;
+    }
+    .jobs {
+      flex-basis: 100%;
+      justify-content: space-between;
+      margin: 0;
+    }
+    .search {
+      flex: 1 1 100%;
+    }
+    .field {
+      block-size: 2.75rem;
+      /* Under 16 px, Safari on a phone zooms the page into the field. */
+      font-size: 1rem;
+    }
+    .search svg {
+      inset-block-start: 0.9375rem;
+    }
+    .filters select {
+      flex: 1 1 45%;
+      min-inline-size: 0;
+      font-size: 0.875rem;
+    }
+    .sort-menu {
+      display: block;
+    }
+
+    /* The same row in three lines: the name and the gap, the marks, the two prices. */
+    .prices thead tr:not(.divider, .detail) {
+      display: block;
+      block-size: 1.75rem;
+    }
+    .prices thead th:not(.cell-scale) {
+      display: none;
+    }
+    .prices thead .cell-scale {
+      display: block;
+      block-size: 100%;
+    }
+    .prices tr.row {
+      grid-template:
+        'model gap' auto
+        'scale scale' 1.375rem
+        'lowest highest' auto
+        / 1fr auto;
+      padding-block: 0.625rem;
+    }
+    .prices tr.row:not(.is-compared) {
+      grid-template:
+        'model lowest' auto
+        'scale scale' 1.375rem
+        / 1fr auto;
+      padding-block-end: 0.375rem;
+    }
+    .row .cell-model {
+      grid-area: model;
+      padding-block: 0;
+    }
+    .cell-scale {
+      grid-area: scale;
+      margin: 0;
+    }
+    .cell-gap {
+      grid-area: gap;
+      align-self: start;
+    }
+    :is(.cell-lowest, .cell-highest) {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .cell-lowest {
+      grid-area: lowest;
+    }
+    .cell-highest {
+      grid-area: highest;
+    }
+    :is(.cell-lowest, .cell-highest) .missing {
+      padding: 0;
+      font-size: 0.8125rem;
+    }
+    .row:not(.is-compared) .cell-lowest {
+      flex-direction: column;
+      align-items: end;
+      align-self: start;
+      gap: 0.0625rem;
+    }
+    .row:not(.is-compared) .cell-highest,
+    .row:not(.is-compared) .cell-gap,
+    .row .cell-toggle {
+      display: none;
+    }
+    .until {
+      position: static;
+      margin-inline-start: 0.375rem;
+    }
+
+    .offer,
+    .prices .offer {
+      grid-template-columns: 1fr auto;
+    }
+    .offers .offer :is(.offer-formula, .offer-source) {
+      grid-column: 1 / -1;
+      grid-row: auto;
+      justify-self: stretch;
+      inline-size: auto;
+      padding: 0;
+    }
+    .offer .offer-price {
+      inline-size: auto;
+    }
+    .offer-source {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0 0.5rem;
+    }
+    .history li {
+      grid-template-columns: 1fr;
+    }
+    .by-size table {
+      min-inline-size: 36rem;
+    }
+    /* The name of the route stays while the sizes go by under a finger. */
+    .by-size tr > :first-child {
+      position: sticky;
+      inset-inline-start: 0;
+      inline-size: 8.75rem;
+      background: var(--background);
+    }
+    .by-size .route {
+      font-size: 0.6875rem;
+    }
+  }
+}
+
+/* See the script in site.html: another language or another size is on its way. */
+.is-waiting #root {
+  visibility: hidden;
+}
+
+/* The next page fades in over this one, for the browsers that can. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}

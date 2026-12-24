@@ -9,7 +9,9 @@
  * months printing "no dependency violations found" while React sat inside the
  * domain layer. A door that has never fired might be broken.
  *
- * `node ferramental/portao/provar-portao.mjs` re-runs that proof on demand.
+ * `node ferramental/portao/provar-portao.mjs` re-runs that proof on demand, and
+ * scripts/tests/boundaries.test.mjs does it for the rules about the catalogue and the
+ * public site, which came later: ferramental/ is vendored and is not edited here.
  */
 module.exports = {
   forbidden: [
@@ -30,6 +32,14 @@ module.exports = {
       comment: 'domain/ may not reach into app/, db/, http/, security/ or the contract package.',
       from: { path: '^apps/server/src/domain' },
       to: { path: '^(apps/server/src/(app|db|http|security|providers|storage|vault)|packages)' },
+    },
+    {
+      name: 'catalog-is-pure',
+      severity: 'error',
+      comment:
+        'packages/catalog is the arithmetic and the file format that the server, the collectors and the browser share. No npm package, no core module, nothing from the rest of the repository: whatever it imported would travel into the page, and a price would depend on something other than its own numbers.',
+      from: { path: '^packages/catalog/src' },
+      to: { pathNot: '^packages/catalog/src' },
     },
     {
       name: 'app-has-no-io',
@@ -95,6 +105,16 @@ module.exports = {
       to: { dependencyTypes: ['core'] },
     },
     {
+      name: 'site-has-no-server',
+      severity: 'error',
+      comment:
+        'The price pages run on GitHub Pages, where nothing answers /api: the domain is shared, and a request would reach a page of somebody else. They get their data handed in. Only the self-hosted app may know that there is an API, a session or a contract.',
+      from: { path: '^apps/web/src/(site|price-index|i18n)/' },
+      to: {
+        path: '^(apps/web/src/(api|api-catalog|app|credentials|failure|command-id|main)[.]tsx?$|packages/contract|node_modules/(@orpc|@tanstack|zod))',
+      },
+    },
+    {
       name: 'no-circular',
       severity: 'error',
       comment: 'A cycle is how a change in one file starts costing a review of four.',
@@ -109,9 +129,11 @@ module.exports = {
         orphan: true,
         pathNot: [
           '\\.d\\.ts$',
+          '^packages/[^/]+/dist/',
           '(^|/)\\.[^/]+\\.(js|cjs|mjs|ts|json)$',
           '^apps/server/src/main\\.ts$',
           '^apps/web/src/main\\.tsx$',
+          '^apps/web/src/site/(main|prerender)\\.tsx$',
           '^apps/server/src/db/migrations/',
           // Wired through vitest.config.ts, which is not part of the graph.
           '^apps/server/tests/setup[.]ts$',
@@ -123,14 +145,17 @@ module.exports = {
   ],
 
   options: {
-    doNotFollow: { path: 'node_modules' },
+    // The built packages are here and not in `exclude`. Inside the repository a package is
+    // imported by name and resolves to its dist/, so excluding that folder erased the
+    // import itself: the price pages could use the contract and no rule saw it.
+    doNotFollow: { path: 'node_modules|^packages/[^/]+/dist/' },
     // Anchored to OUR paths on purpose. A loose `(^|/)dist/` also matches
     // `node_modules/<pkg>/dist/...`, which is where almost every package's build
     // output lives — so every npm dependency vanishes from the graph and the
     // rules that forbid them (`domain-is-pure`, `no-axios-anywhere`) pass while
     // enforcing nothing. That is not hypothetical: it is what this config did
     // until `provar-portao.mjs` planted an import and the door failed to close.
-    exclude: { path: '^(apps/[^/]+/(dist|coverage)|packages/[^/]+/dist|coverage|ferramental)/' },
+    exclude: { path: '^(apps/[^/]+/(dist|coverage)|coverage|dist|ferramental)/' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.base.json' },
     enhancedResolveOptions: {

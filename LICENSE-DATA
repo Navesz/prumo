@@ -6,12 +6,15 @@ a collection of prices that was gathered by hand from public documentation.
 
 WHAT THIS FILE COVERS
 
-  packages/catalog/data/**    the catalogue source: providers, models, endpoints,
-                              price formulas, and the fonte / coletado_em / metodo
-                              stamp on every row
-  catalog.json                the published build of that catalogue
-  docs/PROVIDERS.md           the provider survey the catalogue is derived from,
-  docs/PROVEDORES.md          in English and in Portuguese
+  catalog.json                the catalogue: providers, models, endpoints, price
+                              formulas, and the source / collectedAt / method stamp
+                              on every row
+  history.json                every change of a price since the first day
+  history.jsonl               the same, one change per line
+  docs/PROVEDORES.md          the provider survey, in Portuguese
+
+  The first three are published at https://navesz.github.io/prumo/ and kept on the
+  catalog-data branch of this repository.
 
 WHAT THIS FILE DOES NOT COVER
 
@@ -20,8 +23,8 @@ WHAT THIS FILE DOES NOT COVER
   packages/catalog that reads, validates and evaluates the catalogue — is under
   the Apache License 2.0, in LICENSE. That includes source files that happen to
   contain tables as literals: the boundary is the path, not the content. A file
-  under packages/catalog/data/ is data; a file under packages/catalog/src/ is
-  code, even when it is nothing but numbers.
+  under packages/catalog/src/ is code, even when it is nothing but names or
+  numbers.
 
   This file also does not cover anything a third party owns. See THIRD_PARTY.md.
 
@@ -59,9 +62,9 @@ HOW TO ATTRIBUTE
   Two further requests, which are how this dataset stays honest rather than
   extra legal conditions:
 
-  1. Keep the per-row stamp. Every price row carries fonte (the URL it was read
-     from), coletado_em (the date it was read) and metodo (doc, medido, or
-     estimado). A price stripped of its date is folklore again — that stamp is
+  1. Keep the per-row stamp. Every price row carries source (the URL it was read
+     from), collectedAt (the date it was read) and method (api, doc, measured or
+     estimated). A price stripped of its date is folklore again — that stamp is
      the entire difference between this catalogue and a README table, and it is
      why rows older than 30 days drop out of Prumo's ranking on their own.
 
@@ -89,8 +92,8 @@ WHAT THIS LICENSE CANNOT GRANT
   numbers read from it and links back to the page; it does not republish it.
 
   Accuracy is not warranted, and this matters more here than in most datasets:
-  as of 2026-08-24 every row is documentation reading, not measurement, and
-  nothing has been confirmed against a real invoice. Before any number here is
+  as of 2026-12-24 every row is read from what the provider publishes, nothing
+  is measured, and nothing has been confirmed against a real invoice. Before any number here is
   used to spend money, check it against the provider.
 
 CORRECTION AND REMOVAL

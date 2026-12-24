@@ -1,0 +1,26 @@
+# What `COPY . .` in the Dockerfile must not see.
+
+# Secrets. PRUMO_KEK opens every stored provider key, and a copied .env stays
+# readable in the build cache long after the file itself is gone.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+backups/
+
+# The image installs and builds its own. node_modules from a Mac or from Windows
+# would replace the Linux one and break the build, and a stale .tsbuildinfo would
+# tell the compiler there is nothing left to do.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+
+# Not needed to build. Leaving them out keeps the cache when only prose changes.
+.git
+.github
+adr/
+docs/
+var/
+data/
+*.md

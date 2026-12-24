@@ -21,6 +21,10 @@ Every record here predates the product. Prumo is at M0/M1 — the verification g
 | [0011](0011-orpc-instead-of-ts-rest.md)               | oRPC instead of ts-rest                                                       | Accepted | 2026-08-24 |
 | [0012](0012-day-cap-not-session-cap.md)               | A day cap, not a session cap                                                  | Accepted | 2026-08-24 |
 | [0013](0013-application-runs-as-a-restricted-role.md) | The application runs as a role that cannot bypass RLS                         | Accepted | 2026-08-25 |
+| [0014](0014-the-operator-states-the-address.md)       | The operator states the address and the proxy; the server guesses neither     | Accepted | 2026-12-24 |
+| [0015](0015-a-price-is-read-whole-or-not-at-all.md)   | A price is read whole, or not at all                                          | Accepted | 2026-12-24 |
+| [0016](0016-english-first-and-portuguese.md)          | The screen speaks English first, and Portuguese                               | Accepted | 2026-12-24 |
+| [0017](0017-the-index-is-public-before-the-studio.md) | The price index is public before the studio exists                            | Accepted | 2026-12-24 |
 
 ## Format
 

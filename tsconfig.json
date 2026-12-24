@@ -1,6 +1,7 @@
 {
   "files": [],
   "references": [
+    { "path": "./packages/catalog" },
     { "path": "./packages/contract" },
     { "path": "./apps/server" },
     { "path": "./apps/web" }

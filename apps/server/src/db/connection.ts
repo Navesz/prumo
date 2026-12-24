@@ -63,29 +63,54 @@ export function createPool(options: PoolOptions): pg.Pool {
     // network from you until the pool is exhausted.
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 30_000,
+    ...(options.role === undefined ? {} : { onConnect: dropTo(options.role) }),
   })
 
-  if (options.role !== undefined) {
-    const role = options.role
-    pool.on('connect', (client) => {
-      // `pg` queues every later query on this client behind this one, so the role
-      // is dropped before any application query runs.
-      //
-      // On failure the connection is DESTROYED rather than returned to the pool.
-      // A connection that could not drop its privileges is a connection still
-      // holding them, and handing it back would silently serve queries with row
-      // level security bypassed — the exact defect this whole mechanism exists to
-      // prevent. Failing loudly is the only safe outcome.
-      client.query(`SET ROLE ${quoteIdentifier(role)}`).catch((cause: unknown) => {
-        client.emit(
-          'error',
-          new Error(`Could not SET ROLE ${role}; refusing to use this connection`, { cause }),
-        )
-      })
-    })
-  }
+  // Postgres restarting must not take the server with it. An 'error' event nobody
+  // listens to ends a Node process, and `pg` raises one on every open connection
+  // when the database goes away. The pool replaces a lost connection by itself.
+  pool.on('error', (error) => {
+    process.stderr.write(`database connection lost: ${error.message}\n`)
+  })
+  // The same event on a connection that is busy. The query on it fails with this
+  // very error and reports it, so there is nothing to add here.
+  pool.on('connect', (client) => client.on('error', () => undefined))
 
   return pool
+}
+
+/**
+ * Runs before the pool hands a new connection to anybody.
+ *
+ * On failure the pool closes the connection and the caller gets this error. A
+ * connection that could not drop its privileges is a connection still holding
+ * them, and using it would serve queries with row level security bypassed — the
+ * exact defect this whole mechanism exists to prevent.
+ */
+function dropTo(role: string) {
+  return async (client: pg.ClientBase): Promise<void> => {
+    try {
+      await client.query(`SET ROLE ${quoteIdentifier(role)}`)
+    } catch (cause) {
+      throw new Error(`Could not SET ROLE ${role}; refusing to use this connection`, { cause })
+    }
+  }
+}
+
+/**
+ * One sentence for "there is no database at that address", or null when the error
+ * is about something else.
+ *
+ * The driver's own error for this is an AggregateError with an empty message and a
+ * stack trace, which is what a person sees on their first run when Postgres is not
+ * up yet. The address is named; the password in the URL never is.
+ */
+export function unreachableDatabase(error: unknown, connectionString: string): string | null {
+  const code = error instanceof Error && 'code' in error ? error.code : undefined
+  if (code !== 'ECONNREFUSED' && code !== 'ENOTFOUND' && code !== 'EAI_AGAIN') return null
+
+  const address = URL.canParse(connectionString) ? new URL(connectionString).host : 'DATABASE_URL'
+  return `No database answers at ${address}. Start one with \`docker compose up -d postgres\`, or check DATABASE_URL.`
 }
 
 /** The role name is ours, not user input — but building SQL by concatenation is

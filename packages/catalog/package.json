@@ -1,0 +1,23 @@
+{
+  "name": "@prumo/catalog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "What a price is, what it costs at a size, and the open catalog.json. No dependencies: the server and the browser run the same code.",
+  "license": "Apache-2.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  }
+}

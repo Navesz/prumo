@@ -38,7 +38,7 @@ Status values used here:
 | Vite 8                                               | Planned             | Frontend build. Real code splitting is a requirement, not a nicety: only `/gerar` in the initial bundle.                                                                                                                                                                                                   |
 | TanStack Router + TanStack Query                     | Planned             | Routing and server-state cache. URL is state — the lightbox lives in the URL with `resetScroll:false`.                                                                                                                                                                                                     |
 | Tailwind 4                                           | Planned             | Styling. The zinc base with pulled-in extremes comes from Herz `index.css`, because pure black makes a photo look cut out of the grid.                                                                                                                                                                     |
-| shadcn/ui over `@base-ui/react`                      | Planned             | Components are **copied into** the repository, not imported: once copied they are project code under Apache-2.0 and are reviewed as such. Base UI (MIT) supplies behaviour and accessibility, including the Drawer the mobile layout depends on.                                                           |
+| shadcn/ui over `@base-ui/react`                      | Installed           | Components are **copied into** the repository, not imported, and reviewed as project code; notice below. `shadcn` is a command line tool: run it with `npx`, never list it as a dependency. Base UI (MIT) supplies behaviour and accessibility, including the Drawer the mobile layout depends on.         |
 | Vitest                                               | Planned             | Unit and integration tests. The ledger reconciliation is a test assertion, not a dashboard.                                                                                                                                                                                                                |
 | Playwright                                           | Planned             | Browser end-to-end. It is the only thing that can prove SSE survives a real proxy, which is currently unproven.                                                                                                                                                                                            |
 | oxlint                                               | Planned             | Lint. Naming matters to it: a hook named outside the `use` prefix silently disables `rules-of-hooks`, which is exactly how 24 files in Herz went unchecked.                                                                                                                                                |
@@ -89,6 +89,38 @@ uses a generated dependency inventory and preserves the required notices.
   (`provedores/` may not import `db/`; no HTTP client in `dominio/`), it is
   written as a Prumo rule with its own planted-violation proof, and the
   divergence from upstream is noted in the pull request.
+
+## Copied from shadcn/ui
+
+`apps/web/src/components/ui/` and `apps/web/src/styles/shadcn-tailwind.css` come
+from [shadcn/ui](https://github.com/shadcn-ui/ui) and were changed here. The
+stylesheet is the `data-*` variants of `shadcn/tailwind.css` 4.19.0. It used to
+be imported from the `shadcn` package. That one import took a production install
+from 134 packages to 429, an MCP SDK and two HTTP frameworks among them.
+
+```text
+MIT License
+
+Copyright (c) 2023 shadcn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Prohibited dependencies
 

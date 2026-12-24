@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#121519" />
+    <title><!--title--></title>
+    <!--head-->
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script>
+      // The file is written in English, with the default size. For somebody who will see
+      // another language or another size, it stays hidden for the moment until the script
+      // puts the right numbers in, instead of showing wrong ones first. Three seconds is
+      // the most it waits: if the script never comes, this page is better than none.
+      ;(function (page) {
+        var chosen
+        try {
+          chosen = localStorage.getItem('prumo.locale')
+        } catch (blocked) {}
+        var language = [chosen].concat(navigator.languages || []).find(function (tag) {
+          return /^(en|pt)\b/i.test(tag || '')
+        })
+        if (!location.search && !/^pt/i.test(language || '')) return
+        page.classList.add('is-waiting')
+        setTimeout(function () {
+          page.classList.remove('is-waiting')
+        }, 3000)
+      })(document.documentElement)
+    </script>
+  </head>
+  <body>
+    <div id="root"><!--page--></div>
+    <script type="module" src="/src/site/main.tsx"></script>
+  </body>
+</html>
