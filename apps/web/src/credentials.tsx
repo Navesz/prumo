@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, newCommandId } from './api.js'
+import { api } from './api.js'
+import { newCommandId } from './command-id.js'
 
 /**
  * The key screen.

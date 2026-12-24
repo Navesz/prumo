@@ -19,17 +19,6 @@ const link = new OpenAPILink(contract, {
 
 export const api: ContractRouterClient<typeof contract> = createORPCClient(link)
 
-/**
- * Every mutation carries a client-generated idempotency key.
- *
- * If the server generated it, a retry from a phone on bad mobile data would
- * create a new command and duplicate the effect. Today that duplicates an
- * account; from M3 it duplicates a paid image.
- */
-export function newCommandId(): string {
-  return crypto.randomUUID()
-}
-
 /** Display only. The ledger stays in nano-USD; rounding happens at the screen. */
 export function formatUsd(nanoUsd: string, fractionDigits = 2): string {
   const value = BigInt(nanoUsd)
