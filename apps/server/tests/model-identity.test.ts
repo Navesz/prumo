@@ -24,7 +24,83 @@ describe('recognising the same model across providers', () => {
   it('matches FLUX.2, which is where the real cross-provider data is today', () => {
     expect(identifyModel('FLUX.2 [dev]').key).toBe('flux.2-dev')
     expect(identifyModel('black-forest-labs/FLUX-2-dev').key).toBe('flux.2-dev')
-    expect(identifyModel('FLUX.2 [klein] 4B Base').key).toBe('flux.2-klein-4b')
+    expect(identifyModel('FLUX.2 [klein] 4B', 'fal-ai/flux-2/klein/4b').key).toBe('flux.2-klein-4b')
+    expect(identifyModel('black-forest-labs/FLUX-2-klein-4b').key).toBe('flux.2-klein-4b')
+  })
+
+  it('keeps the base weights apart from the distilled ones', () => {
+    // This file used to say they were the same model. Black Forest Labs' own cards say
+    // otherwise: klein 4B is distilled and runs in 4 steps, klein base 4B is "Undistilled"
+    // and runs in 50.
+    expect(identifyModel('FLUX.2 [klein] 4B Base').key).toBe('flux.2-klein-4b-base')
+    expect(identifyModel('FLUX.2 [klein] 9B Base').key).not.toBe(
+      identifyModel('black-forest-labs/FLUX-2-klein-9b').key,
+    )
+  })
+
+  it('does not put two versions in one row', () => {
+    // The names on the screen on 2026-12-24, when one row said "o mais caro custa 1,7x"
+    // about the first four of them.
+    const names = [
+      ['Qwen Image', 'fal-ai/qwen-image'],
+      ['Qwen Image 2512', 'fal-ai/qwen-image-2512'],
+      ['Qwen Image Layered', 'fal-ai/qwen-image-layered'],
+      ['Qwen/Qwen-Image-3.0-Pro', 'Qwen/Qwen-Image-3.0-Pro'],
+      ['Qwen Image 3 Text to Image', 'alibaba/qwen-image-3/text-to-image'],
+      ['Seedream 5.0 Pro Text to Image', 'bytedance/seedream/v5/pro/text-to-image'],
+      ['Seedream 5.5 Text to Image', 'bytedance/seedream/v5.5/text-to-image'],
+      ['Nano Banana 2', 'fal-ai/nano-banana-2'],
+      ['Nano Banana 2.1', 'google/nano-banana-2.1'],
+      ['Nano Banana 3', 'google/nano-banana-3'],
+      ['GPT Image 2 API', 'openai/gpt-image-2'],
+      ['GPT Image 2.5 Flare Text to Image', 'openai/gpt-image-2.5/flare/text-to-image'],
+      ['FLUX.1 [dev]', 'fal-ai/flux/dev'],
+      ['FLUX.1 Krea [dev]', 'fal-ai/flux/krea'],
+      ['FLUX.1 SRPO [dev]', 'fal-ai/flux/srpo'],
+      ['FLUX.1 [dev] with LoRAs', 'fal-ai/flux-lora'],
+      ['FLUX1.1 [pro]', 'fal-ai/flux-pro/v1.1'],
+      ['Juggernaut Flux Pro', 'rundiffusion-fal/juggernaut-flux/pro'],
+    ] as const
+    const keys = names.map(([name, id]) => identifyModel(name, id).key)
+    expect(new Set(keys).size).toBe(names.length)
+  })
+
+  it('reads what the path says and the title leaves out', () => {
+    // Same title, different price: the LoRA route costs more.
+    expect(identifyModel('Qwen Image 2512', 'fal-ai/qwen-image-2512').key).toBe('qwen-image-2512')
+    expect(identifyModel('Qwen Image 2512', 'fal-ai/qwen-image-2512/lora').matchedBy).toBe(
+      'unresolved',
+    )
+    // Half price, because it runs later.
+    expect(
+      identifyModel(
+        'Google: Nano Banana 2 (Gemini 3.1 Flash Image)',
+        'google/gemini-3.1-flash-image:batch',
+      ).matchedBy,
+    ).toBe('unresolved')
+  })
+
+  it('knows a model by the two names its maker gives it', () => {
+    const names = [
+      'google/nano-banana-pro',
+      'google/gemini-3-pro-image',
+      'Gemini 3 Pro Image Preview',
+      'Google: Nano Banana Pro (Gemini 3 Pro Image)',
+    ]
+    expect(new Set(names.map((name) => identifyModel(name).key))).toEqual(
+      new Set(['nano-banana-pro']),
+    )
+  })
+
+  it('treats 5.0 and 5 as one version, and 5.5 as another', () => {
+    expect(identifyModel('ByteDance/Seedream-5.0-Pro').key).toBe('seedream-5-pro')
+    expect(identifyModel('Seedream 5 Pro').key).toBe('seedream-5-pro')
+    expect(identifyModel('ByteDance/Seedream-5.5').key).toBe('seedream-5.5')
+  })
+
+  it('knows how many steps schnell runs in', () => {
+    expect(identifyModel('black-forest-labs/FLUX-1-schnell').usualSteps).toBe(4)
+    expect(identifyModel('black-forest-labs/FLUX-1-dev').usualSteps).toBeUndefined()
   })
 
   it('does NOT confuse variants that cost different amounts', () => {
@@ -37,12 +113,12 @@ describe('recognising the same model across providers', () => {
 
     expect(schnell.key).not.toBe(dev.key)
     expect(dev.key).not.toBe(kontext.key)
-    expect(kontext.key).toBe('flux.1-kontext')
+    expect(kontext.key).toBe('flux.1-kontext-dev')
   })
 
   it('does not let a general rule swallow a more specific one', () => {
-    // `flux.2` would match "FLUX.2 [klein]" too. Order in the rule table is what
-    // stops that, and this is the test that fails if somebody reorders it.
+    // With patterns, `flux.2` matched "FLUX.2 [klein]" too, and only the order of the
+    // table stopped it. With whole names there is nothing to order.
     expect(identifyModel('FLUX.2 [klein] 9B').key).toBe('flux.2-klein-9b')
     expect(identifyModel('FLUX.2 [flex]').key).toBe('flux.2-flex')
     expect(identifyModel('FLUX.2 Pro').key).toBe('flux.2-pro')
@@ -70,12 +146,10 @@ describe('recognising the same model across providers', () => {
   })
 
   it('does not let the guard reject a name the rule fully explains', () => {
-    // A guarda olha só o que SOBRA depois do casamento. `edit` é qualificador e
-    // ainda assim Qwen-Image Edit casa, porque a regra do edit consumiu a palavra.
+    // `edit` is never ignored in a name. Qwen-Image Edit matches because it is a model of
+    // its own and is written down as one.
     expect(identifyModel('Qwen-Image Edit').key).toBe('qwen-image-edit')
     expect(identifyModel('SDXL Turbo').key).toBe('sdxl-turbo')
-    expect(identifyModel('FLUX.2 [klein] 4B Base').key).toBe('flux.2-klein-4b')
-    expect(identifyModel('black-forest-labs/FLUX-2-klein-4b').key).toBe('flux.2-klein-4b')
   })
 
   it('separa as variantes de FLUX.2 que um coringa juntava', () => {
@@ -94,9 +168,13 @@ describe('recognising the same model across providers', () => {
   })
 
   it('reads the endpoint id when the display name says nothing useful', () => {
-    // fal titles some models "V4.0q [fast]", which identifies nothing on its own.
-    const bare = identifyModel('V4.0q [fast]', 'fal-ai/ideogram/v4')
-    expect(bare.key).toBe('ideogram-v4')
+    // Two real titles where the version, or the variant, is only in the path. Both are
+    // written down one by one: a path is not guessed at.
+    expect(identifyModel('Ideogram Text to Image', 'fal-ai/ideogram/v3').key).toBe('ideogram-v3')
+    expect(identifyModel('FLUX 2', 'fal-ai/flux-2').key).toBe('flux.2-dev')
+
+    // This one used to count as Ideogram V4. It is a faster route at 70% of the price.
+    expect(identifyModel('V4.0q [fast]', 'ideogram/v4/fast').matchedBy).toBe('unresolved')
   })
 
   it('matches the other families that appear at more than one provider', () => {

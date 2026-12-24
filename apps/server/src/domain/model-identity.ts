@@ -1,25 +1,29 @@
 /**
  * Recognising that two providers are selling the same model.
  *
- * This is the product's reason to exist, and until now the screen could not show
- * it. fal calls it "FLUX.1 [schnell]"; DeepInfra calls it
- * "black-forest-labs/FLUX-1-schnell". Same weights, same output, different price
- * — and the table treated them as two unrelated rows, which is exactly the fact
- * the whole index was built to surface.
+ * This is the product's reason to exist. fal calls it "FLUX.1 [schnell]"; DeepInfra
+ * calls it "black-forest-labs/FLUX-1-schnell". Same weights, same output, different
+ * price, and a table that shows them as two unrelated rows hides the fact the whole
+ * index was built to surface.
  *
  * Pure: no clock, no I/O, no network. A name goes in, an identity comes out.
  *
- * ## Why this is a table of rules and not a clever algorithm
+ * ## Why this is a list of exact names
  *
- * There is no derivable id across providers. A path at WaveSpeed, a bare string
- * at KIE, a versioned AIR at Runware, `owner/name` plus a hash at Replicate.
- * Fuzzy matching on names is worse than useless here: matching FLUX.1 [dev] to
- * FLUX.1 [schnell] would tell somebody they can pay US$ 0.0005 for a model that
- * actually costs US$ 0.009, and they would find out from their invoice.
+ * There is no derivable id across providers. A path at WaveSpeed, a bare string at
+ * KIE, a versioned AIR at Runware, `owner/name` plus a hash at Replicate.
  *
- * So: an explicit table, a conservative parser, and NO MATCH is a perfectly good
- * answer. A model that does not resolve keeps its own row, which is the current
- * behaviour and is never wrong.
+ * This file used to match with patterns, guarded by a list of words that mean
+ * "another model". The list was always one word behind. On 2026-12-24 it put Qwen-Image
+ * and Qwen-Image-3.0-Pro in one row, FLUX.1 [dev] together with Krea, SRPO and the LoRA
+ * routes, and GPT Image 2, 2.5 and 2.6 under one name.
+ *
+ * So the test is turned around. After dropping punctuation, the maker and the words that
+ * only name a task, what is left must be EXACTLY one of the names below. A version, a
+ * size or a suffix nobody wrote down is not ignored: the model stays unresolved and
+ * keeps its own row, which is never wrong. Missing a match costs a comparison. Inventing
+ * one tells somebody they can pay US$ 0.002 for a model that costs US$ 0.025, and they
+ * find out from their invoice.
  */
 
 export interface ModelIdentity {
@@ -31,252 +35,343 @@ export interface ModelIdentity {
   readonly maker: string | null
   /** How the match was made, so the screen can be honest about confidence. */
   readonly matchedBy: 'known-family' | 'unresolved'
+  /** How many steps this model is made to run in, when that was read somewhere. */
+  readonly usualSteps?: number
 }
 
-interface FamilyRule {
+interface KnownModel {
+  readonly key: string
+  readonly label: string
+  /** Every way a provider writes it. Compared whole, after `reduce`. */
+  readonly names: readonly string[]
+  /**
+   * Endpoints whose title does not say which model runs behind them. Each one is here
+   * because the provider's own page says so.
+   */
+  readonly endpoints?: readonly string[]
+  readonly usualSteps?: number
+}
+
+interface Family {
   readonly key: string
   readonly label: string
   readonly maker: string
-  /**
-   * Every variant is listed, and the ORDER MATTERS: the most specific pattern
-   * first, because `flux.2 klein` must not be swallowed by `flux.2`.
-   */
-  readonly variants: ReadonlyArray<{
-    readonly key: string
-    readonly label: string
-    readonly match: RegExp
-  }>
+  readonly models: readonly KnownModel[]
 }
 
-/**
- * The families worth grouping, chosen from what the collectors actually return.
- *
- * THREE model variants currently carry a price from more than one provider:
- * FLUX.2 [klein] 4B, FLUX.2 [klein] 9B and FLUX.2 [pro]. Three is the honest
- * number and it used to read as twelve, which is the more interesting fact — the
- * other nine were rules matching names they did not explain, and each one put a
- * "×N mais caro" on the screen comparing two different models.
- *
- * It is thin for a reason worth stating: ten of the thirteen providers publish no
- * machine-readable price at all, so there is little to cross-reference yet. The
- * grouping gets valuable as those arrive by hand, and it gets valuable HONESTLY
- * only because the guard below refuses everything it cannot explain.
- */
-const FAMILIES: readonly FamilyRule[] = [
+const FAMILIES: readonly Family[] = [
   {
     key: 'flux',
     label: 'FLUX',
     maker: 'Black Forest Labs',
-    variants: [
-      // 4B e 9B são pesos diferentes com preços diferentes, e o grupo os juntava:
-      // o fal vende o 4B a US$ 9 e o 9B a US$ 11 sob a mesma chave.
+    models: [
       {
-        key: 'flux.2-klein-9b',
-        label: 'FLUX.2 [klein] 9B',
-        match: /flux[.\s-]*2.*klein.*9\s*b\b/i,
+        key: 'flux.1-schnell',
+        label: 'FLUX.1 [schnell]',
+        names: ['FLUX.1 schnell'],
+        // Black Forest Labs' model card runs it with num_inference_steps=4, and 4 is fal's
+        // default. Read on 2026-12-24:
+        // https://github.com/black-forest-labs/flux/blob/main/model_cards/FLUX.1-schnell.md
+        // https://fal.ai/models/fal-ai/flux/schnell/llms.txt
+        // DeepInfra defaults to 1 and bills every step.
+        usualSteps: 4,
+      },
+      { key: 'flux.1-dev', label: 'FLUX.1 [dev]', names: ['FLUX.1 dev'] },
+      { key: 'flux.1-krea-dev', label: 'FLUX.1 Krea [dev]', names: ['FLUX.1 Krea dev'] },
+      { key: 'flux.1-pro', label: 'FLUX.1 [pro]', names: ['FLUX.1 pro'] },
+      { key: 'flux.1.1-pro', label: 'FLUX1.1 [pro]', names: ['FLUX1.1 pro'] },
+      {
+        key: 'flux.1.1-pro-ultra',
+        label: 'FLUX1.1 [pro] ultra',
+        names: ['FLUX1.1 pro ultra'],
       },
       {
-        key: 'flux.2-klein-4b',
-        label: 'FLUX.2 [klein] 4B',
-        match: /flux[.\s-]*2.*klein.*4\s*b\b/i,
+        key: 'flux.1-kontext-dev',
+        label: 'FLUX.1 Kontext [dev]',
+        names: ['FLUX.1 Kontext dev'],
       },
-      { key: 'flux.2-klein', label: 'FLUX.2 [klein]', match: /flux[.\s-]*2.*klein/i },
-      { key: 'flux.2-flex', label: 'FLUX.2 [flex]', match: /flux[.\s-]*2.*flex/i },
-      { key: 'flux.2-pro', label: 'FLUX.2 [pro]', match: /flux[.\s-]*2.*pro/i },
-      { key: 'flux.2-dev', label: 'FLUX.2 [dev]', match: /flux[.\s-]*2.*dev/i },
-      { key: 'flux.2-max', label: 'FLUX.2 [max]', match: /flux[.\s-]*2.*max/i },
-      { key: 'flux.2-flash', label: 'FLUX.2 [flash]', match: /flux[.\s-]*2.*flash/i },
-      { key: 'flux.2-turbo', label: 'FLUX.2 [turbo]', match: /flux[.\s-]*2.*turbo/i },
-      { key: 'flux.2-edit', label: 'FLUX.2 Edit', match: /flux[.\s-]*2.*edit/i },
-      { key: 'flux.2', label: 'FLUX.2', match: /flux[.\s-]*2(?![\s.-]*\w)/i },
-      { key: 'flux.1-kontext', label: 'FLUX.1 Kontext', match: /flux[.\s-]*1?.*kontext/i },
-      { key: 'flux.1-schnell', label: 'FLUX.1 [schnell]', match: /flux[.\s-]*1?.*schnell/i },
-      { key: 'flux.1-dev', label: 'FLUX.1 [dev]', match: /flux[.\s-]*1?.*dev/i },
-      { key: 'flux.1-pro', label: 'FLUX.1 [pro]', match: /flux[.\s-]*1?[\s.-]*pro\b/i },
-      { key: 'flux.1', label: 'FLUX.1', match: /flux[.\s-]*1(?![\s.-]*\w)/i },
+      {
+        key: 'flux.1-kontext-pro',
+        label: 'FLUX.1 Kontext [pro]',
+        names: ['FLUX.1 Kontext pro'],
+      },
+      {
+        key: 'flux.1-kontext-max',
+        label: 'FLUX.1 Kontext [max]',
+        names: ['FLUX.1 Kontext max'],
+      },
+      // "Base" is not a synonym. The 4B card calls itself distilled and runs in 4 steps;
+      // the base card says "Undistilled" and runs in 50. Read on 2026-12-24:
+      // https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
+      // https://huggingface.co/black-forest-labs/FLUX.2-klein-base-4B
+      { key: 'flux.2-klein-4b', label: 'FLUX.2 [klein] 4B', names: ['FLUX.2 klein 4B'] },
+      {
+        key: 'flux.2-klein-4b-base',
+        label: 'FLUX.2 [klein] 4B Base',
+        names: ['FLUX.2 klein 4B Base', 'FLUX.2 klein base 4B'],
+      },
+      { key: 'flux.2-klein-9b', label: 'FLUX.2 [klein] 9B', names: ['FLUX.2 klein 9B'] },
+      {
+        key: 'flux.2-klein-9b-base',
+        label: 'FLUX.2 [klein] 9B Base',
+        names: ['FLUX.2 klein 9B Base', 'FLUX.2 klein base 9B'],
+      },
+      {
+        key: 'flux.2-dev',
+        label: 'FLUX.2 [dev]',
+        names: ['FLUX.2 dev'],
+        // Titled "FLUX 2"; the page says "Text-to-image generation with FLUX.2 [dev]".
+        endpoints: ['fal-ai/flux-2'],
+      },
+      { key: 'flux.2-pro', label: 'FLUX.2 [pro]', names: ['FLUX.2 pro'] },
+      { key: 'flux.2-flex', label: 'FLUX.2 [flex]', names: ['FLUX.2 flex'] },
+      { key: 'flux.2-max', label: 'FLUX.2 [max]', names: ['FLUX.2 max'] },
+      { key: 'flux.2-flash', label: 'FLUX.2 [flash]', names: ['FLUX.2 flash'] },
+      { key: 'flux.2-turbo', label: 'FLUX.2 [turbo]', names: ['FLUX.2 turbo'] },
+      { key: 'flux.3', label: 'FLUX.3', names: ['FLUX.3', 'FLUX 3 Image'] },
+      { key: 'flux.3-klein', label: 'FLUX.3 [klein]', names: ['FLUX.3 klein'] },
+      { key: 'flux.3.1', label: 'FLUX.3.1', names: ['FLUX 3.1', 'FLUX 3.1 Image'] },
     ],
   },
   {
+    // Google gives each of these two names, and providers list either or both. fal's page
+    // for gemini-3.1-flash-image-preview says "a.k.a Nano Banana 2", and the one for
+    // gemini-3-pro-image-preview says "a.k.a Nano Banana Pro".
     key: 'nano-banana',
     label: 'Nano Banana',
     maker: 'Google',
-    variants: [
-      { key: 'nano-banana-pro', label: 'Nano Banana Pro', match: /nano[\s-]*banana.*pro/i },
-      { key: 'nano-banana-2', label: 'Nano Banana 2', match: /nano[\s-]*banana.*2/i },
-      { key: 'nano-banana', label: 'Nano Banana', match: /nano[\s-]*banana/i },
-    ],
-  },
-  {
-    key: 'gemini-image',
-    label: 'Gemini Image',
-    maker: 'Google',
-    variants: [
+    models: [
       {
-        key: 'gemini-3-pro-image',
-        label: 'Gemini 3 Pro Image',
-        match: /gemini[\s-]*3.*pro.*image/i,
+        key: 'nano-banana',
+        label: 'Nano Banana',
+        names: [
+          'Nano Banana',
+          'Gemini 2.5 Flash Image',
+          'Nano Banana (Gemini 2.5 Flash Image)',
+          // How fal writes it in the path: fal-ai/gemini-25-flash-image.
+          'Gemini 25 Flash Image',
+        ],
       },
       {
-        key: 'gemini-3-flash-image',
-        label: 'Gemini 3 Flash Image',
-        match: /gemini[\s-]*3.*flash.*image/i,
+        key: 'nano-banana-2',
+        label: 'Nano Banana 2',
+        names: [
+          'Nano Banana 2',
+          'Gemini 3.1 Flash Image',
+          'Nano Banana 2 (Gemini 3.1 Flash Image)',
+        ],
       },
-      { key: 'gemini-image', label: 'Gemini Image', match: /gemini.*image/i },
+      {
+        key: 'nano-banana-2-lite',
+        label: 'Nano Banana 2 Lite',
+        names: [
+          'Nano Banana 2 Lite',
+          'Gemini 3.1 Flash Lite Image',
+          'Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)',
+        ],
+      },
+      {
+        key: 'nano-banana-pro',
+        label: 'Nano Banana Pro',
+        names: ['Nano Banana Pro', 'Gemini 3 Pro Image', 'Nano Banana Pro (Gemini 3 Pro Image)'],
+      },
+      {
+        key: 'nano-banana-2.1',
+        label: 'Nano Banana 2.1',
+        names: ['Nano Banana 2.1', 'Gemini Nano Banana 2.1'],
+      },
+      {
+        key: 'nano-banana-3',
+        label: 'Nano Banana 3',
+        names: ['Nano Banana 3', 'Gemini Nano Banana 3'],
+      },
     ],
   },
   {
     key: 'qwen-image',
     label: 'Qwen-Image',
     maker: 'Alibaba',
-    variants: [
-      { key: 'qwen-image-edit', label: 'Qwen-Image Edit', match: /qwen[\s-]*image.*edit/i },
-      { key: 'qwen-image', label: 'Qwen-Image', match: /qwen[\s-]*image/i },
+    models: [
+      { key: 'qwen-image', label: 'Qwen-Image', names: ['Qwen Image'] },
+      { key: 'qwen-image-2512', label: 'Qwen-Image 2512', names: ['Qwen Image 2512'] },
+      { key: 'qwen-image-layered', label: 'Qwen-Image Layered', names: ['Qwen Image Layered'] },
+      { key: 'qwen-image-3', label: 'Qwen-Image 3', names: ['Qwen Image 3'] },
+      { key: 'qwen-image-3-pro', label: 'Qwen-Image 3 Pro', names: ['Qwen Image 3 Pro'] },
+      { key: 'qwen-image-edit', label: 'Qwen-Image Edit', names: ['Qwen Image Edit'] },
+      {
+        key: 'qwen-image-edit-2509',
+        label: 'Qwen-Image Edit 2509',
+        names: ['Qwen Image Edit 2509'],
+      },
+      {
+        key: 'qwen-image-edit-2511',
+        label: 'Qwen-Image Edit 2511',
+        names: ['Qwen Image Edit 2511'],
+      },
     ],
   },
   {
     key: 'seedream',
     label: 'Seedream',
     maker: 'ByteDance',
-    variants: [
-      { key: 'seedream-4', label: 'Seedream 4', match: /seedream[\s-]*4/i },
-      { key: 'seedream-3', label: 'Seedream 3', match: /seedream[\s-]*3/i },
-      { key: 'seedream', label: 'Seedream', match: /seedream/i },
+    models: [
+      { key: 'seedream-3', label: 'Seedream 3', names: ['Seedream 3'] },
+      { key: 'seedream-4', label: 'Seedream 4', names: ['Seedream 4'] },
+      { key: 'seedream-4.5', label: 'Seedream 4.5', names: ['Seedream 4.5'] },
+      { key: 'seedream-5-pro', label: 'Seedream 5 Pro', names: ['Seedream 5 Pro'] },
+      { key: 'seedream-5.5', label: 'Seedream 5.5', names: ['Seedream 5.5'] },
     ],
   },
   {
     key: 'ideogram',
     label: 'Ideogram',
     maker: 'Ideogram',
-    variants: [
-      { key: 'ideogram-v4', label: 'Ideogram V4', match: /ideogram.*v?4/i },
-      { key: 'ideogram-v3', label: 'Ideogram V3', match: /ideogram.*v?3/i },
-      { key: 'ideogram', label: 'Ideogram', match: /ideogram/i },
+    models: [
+      {
+        key: 'ideogram-v3',
+        label: 'Ideogram V3',
+        names: ['Ideogram V3'],
+        // Titled "Ideogram Text to Image", with the version only in the path.
+        endpoints: ['fal-ai/ideogram/v3'],
+      },
+      // fal titles the image-to-image route of the same endpoint "V4.0q".
+      { key: 'ideogram-v4', label: 'Ideogram V4', names: ['Ideogram V4', 'Ideogram V4.0q'] },
+      { key: 'ideogram-v4.5', label: 'Ideogram V4.5', names: ['Ideogram V4.5'] },
+      { key: 'ideogram-v4.6', label: 'Ideogram V4.6', names: ['Ideogram V4.6'] },
     ],
   },
   {
     key: 'sdxl',
     label: 'SDXL',
     maker: 'Stability AI',
-    variants: [
+    models: [
+      { key: 'sdxl', label: 'SDXL', names: ['SDXL', 'Stable Diffusion XL'] },
       {
         key: 'sdxl-turbo',
         label: 'SDXL Turbo',
-        match: /sdxl.*turbo|stable[\s-]*diffusion.*xl.*turbo/i,
+        names: ['SDXL Turbo', 'Stable Diffusion XL Turbo'],
       },
-      { key: 'sdxl', label: 'SDXL', match: /sdxl|stable[\s-]*diffusion[\s-]*xl/i },
     ],
   },
   {
     key: 'gpt-image',
     label: 'GPT Image',
     maker: 'OpenAI',
-    variants: [
-      { key: 'gpt-image-2', label: 'GPT Image 2', match: /gpt[\s-]*image[\s-]*2/i },
-      { key: 'gpt-image-1', label: 'GPT Image 1', match: /gpt[\s-]*image[\s-]*1?/i },
+    models: [
+      { key: 'gpt-image-1', label: 'GPT Image 1', names: ['GPT Image 1'] },
+      { key: 'gpt-image-2', label: 'GPT Image 2', names: ['GPT Image 2'] },
     ],
   },
   {
     key: 'recraft',
     label: 'Recraft',
     maker: 'Recraft',
-    variants: [
-      { key: 'recraft-v3', label: 'Recraft V3', match: /recraft.*v?3/i },
-      { key: 'recraft', label: 'Recraft', match: /recraft/i },
+    models: [
+      { key: 'recraft-v3', label: 'Recraft V3', names: ['Recraft V3'] },
+      { key: 'recraft-v4', label: 'Recraft V4', names: ['Recraft V4'] },
+      { key: 'recraft-v4-pro', label: 'Recraft V4 Pro', names: ['Recraft V4 Pro'] },
+      { key: 'recraft-v4.1', label: 'Recraft V4.1', names: ['Recraft V4.1'] },
     ],
+  },
+  {
+    key: 'fibo',
+    label: 'FIBO',
+    maker: 'Bria',
+    models: [{ key: 'fibo-2', label: 'FIBO 2', names: ['Fibo 2'] }],
   },
   {
     key: 'imagen',
     label: 'Imagen',
     maker: 'Google',
-    variants: [
-      { key: 'imagen-4', label: 'Imagen 4', match: /imagen[\s-]*4/i },
-      { key: 'imagen', label: 'Imagen', match: /imagen/i },
-    ],
+    models: [{ key: 'imagen-4', label: 'Imagen 4', names: ['Imagen 4'] }],
   },
 ]
 
 /**
- * Words that describe a TASK or a knob, not a model.
+ * Words that say what a route DOES, or who made the model. Never which model it is.
  *
- * Stripped before matching so "FLUX.2 [klein] 4B LoRA" and
- * "black-forest-labs/FLUX-2-dev" reach the same rule. Left in, they would split
- * one model into a handful of near-duplicate rows and hide the very comparison
- * this file exists to produce.
- *
- * `edit`, `lora`, `controlnet`, `redux` and `fill` are deliberately NOT in this
- * list, and a test enforces it. They look like task words and are not: each one
- * names a SEPARATE ENDPOINT with a SEPARATE PRICE. The screen caught it live —
- * with `lora` stripped, fal's "FLUX 2 Lora" at US$ 21 and DeepInfra's
- * "FLUX-2-max" at US$ 100 landed in one row and the table announced "o mais caro
- * custa 4,8×" about two models that are not the same thing. Where a family has a
- * real variant, it gets its own rule above the general one.
+ * Short on purpose, because everything here is ignored for good. `edit`, `lora`,
+ * `fast`, `inpainting`, `max` and `base` are not in it: each one names something with a
+ * price of its own.
  */
-const NOISE =
-  /\b(text[\s-]?to[\s-]?image|image[\s-]?to[\s-]?image|t2i|i2i|txt2img|img2img|inpainting|outpainting|upscal\w*|api|endpoint|model|preview|latest|beta)\b/gi
+const IGNORED =
+  /\b(?:text to image|image to image|t2i|i2i|txt2img|img2img|api|endpoint|preview|latest|generate|black forest labs|blackforestlabs|bytedance|stabilityai|stability ai)\b/g
 
 /**
- * Palavras que, SOBRANDO depois do casamento, dizem "isto é outro modelo".
- *
- * A guarda que faltava, e a razão de ela existir é uma lista de mentiras que a
- * tela chegou a exibir com número e tudo:
- *
- * - `Qwen Image` (fal, US$ 20) e `Qwen-Image-Max` (DeepInfra, US$ 75) viraram uma
- *   linha só anunciando "3,8× mais caro". Max é outro modelo.
- * - `Flux 2 Pro` e `FLUX 2 Pro Outpaint` caíram na mesma chave — um roda a partir
- *   de um prompt, o outro exige uma imagem e uma máscara.
- * - `Ideogram V4` e `Ideogram V4 (LoRA)` são endpoints com preços próprios.
- *
- * Cada um desses era uma regra específica a mais na tabela, para sempre, uma por
- * palavra que um provedor inventasse. Isto é uma regra só, e ela erra para o lado
- * certo: sobrou algo que a regra não explica, o modelo fica sem identidade e
- * ganha a própria linha — que é o comportamento de hoje e nunca está errado.
- *
- * `nano` fica de fora de propósito: é metade do nome de Nano Banana.
- *
- * A guarda olha o NOME EXIBIDO, nunca o id do endpoint, e a diferença tem custo.
- * `fal-ai/flux-2/klein/4b/base/edit` é a rota imagem→imagem do klein 4B Base: o
- * `/edit` ali é caminho, não modelo. `Qwen/Qwen-Image-Edit` traz `Edit` no nome, e
- * ali é modelo. Olhando os dois juntos, "FLUX.2 [klein] 4B Base" perdia a
- * identidade por causa de um segmento de rota e a única comparação honesta que
- * existia entre fal e DeepInfra sumia da tela.
+ * The same, for the path of an endpoint. `edit` is allowed here and only here: in
+ * `fal-ai/flux-2/klein/4b/edit` it is the route that takes a picture, on the same
+ * weights. The index compares a route only with routes that do the same job.
  */
-const QUALIFIERS =
-  /\b(max|plus|lite|mini|ultra|outpaint\w*|inpaint\w*|lora|controlnet|redux|fill|gallery|distill\w*|realism|hdr|reference|multi|edit)\b/i
+const IGNORED_IN_PATH = /\b(?:fal ai|edit|alibaba|google|openai|bria|qwen(?= qwen))\b/g
+
+/** `black-forest-labs/FLUX-1-schnell` and `FLUX.1 [schnell]` both become `flux 1 schnell`. */
+function reduce(text: string): string {
+  return (
+    text
+      .toLowerCase()
+      // "Google: Nano Banana 2" is the maker, a colon, and the name.
+      .replace(/^[a-z0-9 .-]+:\s+/, '')
+      .replace(/[^a-z0-9.]+/g, ' ')
+      // "flux.1" and "flux1.1" write the version against the name.
+      .replace(/([a-z])\.(?=\d)/g, '$1 ')
+      .replace(/\bflux(?=\d)/g, 'flux ')
+      .replace(/\bv(?=\d)/g, '')
+      // 3.0 and 3 are the same version.
+      .replace(/\b(\d+)\.0\b(?!\.)/g, '$1')
+      .replace(IGNORED, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  )
+}
+
+const BY_NAME = new Map<string, { family: Family; model: KnownModel }>()
+const BY_ENDPOINT = new Map<string, { family: Family; model: KnownModel }>()
+
+for (const family of FAMILIES) {
+  for (const model of family.models) {
+    for (const name of model.names) BY_NAME.set(reduce(name), { family, model })
+    for (const endpoint of model.endpoints ?? []) BY_ENDPOINT.set(endpoint, { family, model })
+  }
+}
+
+/**
+ * Whether the path says something the title left out.
+ *
+ * fal titles `qwen-image-2512` and `qwen-image-2512/lora` the same and charges them
+ * differently. The word that tells them apart is only in the path.
+ */
+function pathAgrees(endpointId: string, model: KnownModel): boolean {
+  const known = new Set(model.names.flatMap((name) => reduce(name).split(' ')))
+  return reduce(endpointId)
+    .replace(IGNORED_IN_PATH, ' ')
+    .split(' ')
+    .every((word) => word === '' || known.has(word))
+}
 
 export function identifyModel(rawName: string, endpointId?: string): ModelIdentity {
-  // Both the display name and the endpoint id get a look. fal's title is
-  // "V4.0q [fast]" for a model whose id is "fal-ai/ideogram/v4"; the name alone
-  // is not enough to tell what it is.
-  const limpar = (t: string): string =>
-    t
-      .replace(/^[a-z0-9.-]+:/i, '')
-      .replace(NOISE, ' ')
-      .replace(/[_/]/g, ' ')
+  // `ByteDance/Seedream-4` is an owner and a name. The owner is not part of the model.
+  const name = reduce(rawName.replace(/^[\w.-]+\/(?=[^/]+$)/, ''))
 
-  const haystack = limpar(`${rawName} ${endpointId ?? ''}`)
-  const nome = limpar(rawName)
+  const found =
+    (endpointId === undefined ? undefined : BY_ENDPOINT.get(endpointId)) ?? BY_NAME.get(name)
 
-  for (const family of FAMILIES) {
-    for (const variant of family.variants) {
-      if (!variant.match.test(haystack)) continue
+  if (found) {
+    const { family, model } = found
+    const agrees =
+      endpointId === undefined || BY_ENDPOINT.has(endpointId) || pathAgrees(endpointId, model)
 
-      // O que a regra NÃO explicou do nome exibido. Se sobrar um qualificador
-      // ali, a regra casou com o nome errado e um preço de outro modelo entraria
-      // nesta linha.
-      if (QUALIFIERS.test(nome.replace(variant.match, ' '))) continue
-
+    if (agrees) {
       return {
-        key: variant.key,
-        label: variant.label,
+        key: model.key,
+        label: model.label,
         maker: family.maker,
         matchedBy: 'known-family',
+        ...(model.usualSteps === undefined ? {} : { usualSteps: model.usualSteps }),
       }
     }
   }
 
-  // No match is a good answer. The model keeps its own identity and its own row,
-  // which is exactly what the table does today and is never wrong. Guessing here
-  // would tell somebody they can pay US$ 0.0005 for a model that costs US$ 0.009.
+  // No match is a good answer. The model keeps its own identity and its own row.
   return {
     key: `unresolved:${rawName.toLowerCase().trim()}`,
     label: rawName,
