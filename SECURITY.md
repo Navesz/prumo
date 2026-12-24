@@ -4,17 +4,21 @@ Prumo is a custodian of paid third-party API keys. A user pastes a fal.ai, Repli
 
 > **Whoever operates a Prumo instance can read the provider API keys of every user on that instance.**
 
-That sentence is not softened anywhere. It is the same sentence that appears on the key-registration screen inside the product — shipping that screen without it is a release blocker, not a copy decision. Prumo is a vault whose security property is _trust in the operator_, not secrecy from the operator. If you cannot accept that about an instance, do not paste a key into it; run your own.
+That sentence is not softened anywhere. The screen where a key is pasted says it too, before the field, and shipping that screen without it is a release blocker, not a copy decision. Prumo is a vault whose security property is _trust in the operator_, not secrecy from the operator. If you cannot accept that about an instance, do not paste a key into it; run your own.
 
-## Project status, so you know what this policy is describing
+## What exists, so you know what this policy is describing
 
-Prumo is at **M0/M1 (foundation and empty vertical skeleton)**. No product feature exists yet: there is no account system, no vault, no generation, no gallery. `PLANO.md` is the source of truth for what is decided; `docs/ESQUEMA.md` and `docs/PROVEDORES.md` are the schema and the provider survey.
+Three things run today:
 
-Everything this document calls "enforced" is a specification with the milestone that delivers it named. None of it is guarding a running system today, because there is no running system. The marks used throughout the repository apply here too:
+- **The public price index**, <https://navesz.github.io/prumo/>. Files on GitHub Pages: no server of ours, no account, no key.
+- **The workflow that feeds it.** It reads three providers' public pages once a day, without a key, and writes to the `catalog-data` branch.
+- **A self-hosted instance**: the same index, accounts and sessions, the key vault, and the spending caps.
 
-- ✅ proven — measured, or a test fails when it is violated
-- 🧪 decided but not measured
-- 🔴 blocks code — an open question that stops work until answered
+**Nothing generates an image yet**, so a stored key is used for one thing: a call to the provider that asks whether the key works. The generation code will be the first to spend with it, and the rules it has to follow are here already, marked as not built.
+
+- ✅ proven: a test or a CI job fails when it is violated
+- 🧪 decided, and not built or not measured
+- 🔴 an open question that stops the code that depends on it
 
 ## Supported versions
 
@@ -35,7 +39,7 @@ Use [GitHub private vulnerability reporting](https://github.com/Navesz/prumo/sec
 - affected commit or tag, and `PRUMO_PAPEL` / `PRUMO_MODO` of the affected deployment;
 - impact and a realistic attack scenario, naming the trust boundary crossed;
 - minimal reproduction or proof of concept;
-- whether the issue can reach `credencial_provedor`, `PRUMO_KEK`, the fingerprint pepper, the session table, or the outbound request path — these are ranked above everything else;
+- whether the issue can reach the `provider_credential` table, `PRUMO_KEK`, the fingerprint pepper, the session table, or the outbound request path — these are ranked above everything else;
 - suggested mitigation;
 - whether and where the issue has already been disclosed.
 
@@ -70,7 +74,7 @@ Good-faith research is not pursued when it respects other people's data, avoids 
 
 ### What encryption at rest protects against
 
-Credentials are stored with envelope encryption written against `node:crypto`, zero dependencies: AES-256-GCM, a 32-byte DEK per credential, the DEK wrapped by a 32-byte KEK. Each row carries its own nonces, the wrapped DEK, the ciphertext with the GCM tag, and `algoritmo` pinned by a one-item CHECK that never dispatches the decryptor.
+Credentials are stored with envelope encryption written against `node:crypto`, zero dependencies: AES-256-GCM, a 32-byte DEK per credential, the DEK wrapped by a 32-byte KEK. Each row carries its own nonces, the wrapped DEK, the ciphertext with the GCM tag, and `algorithm` pinned by a one-item CHECK that never dispatches the decryptor.
 
 That construction defends against the four things most likely to happen to a personal-scale project:
 
@@ -79,7 +83,7 @@ That construction defends against the four things most likely to happen to a per
 - a restored read replica sitting on a host you forgot about;
 - SQL injection that reads rows it should not — it gets ciphertext.
 
-It also defends against a narrower and nastier case: an attacker with **write** access to the database moving a credential row from user A to user B's account. The additional authenticated data is `v1|id|usuario_id|provedor|tipo` and is **recalculated from the row, never stored**. Rewrite `usuario_id` and the GCM tag stops verifying. Had the AAD been a column, the attacker would move the row and the old AAD with it, and A's key would generate images billed to A inside B's account, silently.
+It also defends against a narrower and nastier case: an attacker with **write** access to the database moving a credential row from user A to user B's account. The additional authenticated data is `v1|id|user_id|provider|kind` and is **recalculated from the row, never stored**. Rewrite `user_id` and the GCM tag stops verifying. Had the AAD been a column, the attacker would move the row and the old AAD with it, and A's key would generate images billed to A inside B's account, silently.
 
 ### What it does not protect against
 
@@ -93,7 +97,7 @@ OWASP's [Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/chea
 
 A managed KMS as the _only_ option kills `docker compose up`. Prumo's core promise is that a person can self-host in three commands and stop sending money to an intermediary; requiring an AWS or GCP account to boot converts that promise into a cloud signup funnel. Between "runs on a VPS in three commands, with a documented weakness against RCE" and "no weakness against RCE, and nobody self-hosts", the first was chosen.
 
-The escape hatch is built into the schema, not promised for later: `credencial_provedor.kek_provedor` is an enum of `env`, `awskms`, `gcpkms`, and `kek_id` carries the key version (`env:v1`). The partial index on `(kek_id) WHERE status='ativa'` **is** the rewrap queue. Moving an instance from `env` to a KMS is a configuration line plus a rewrap pass, not a migration of a design. 🧪 The KMS plugs are specified and not yet written — see Known limitations.
+The escape hatch is in the schema: `provider_credential.kek_provider` takes `env`, `awskms` or `gcpkms`, and `kek_id` carries the key version (`env:v1`). The partial index on `(kek_id) WHERE status = 'active'` is the list of rows still to be rewrapped. 🧪 Only `env` is written, and so is the function that rewraps one row. There is no command that does it for an instance: see Known limitations.
 
 ### Losing the KEK is not recoverable
 
@@ -103,15 +107,15 @@ The escape hatch is built into the schema, not promised for later: `credencial_p
 
 **Create a key dedicated to Prumo.** Never paste the key you also use in a notebook, a CI job, or another product. A dedicated key can be revoked the moment something looks wrong, and revoking it breaks exactly one thing.
 
-**Set a spend cap in the provider's own dashboard.** Prumo's budget ceiling (`orcamento`) governs what _Prumo_ spends with that key. It has no authority over what anyone else does with the same key once it leaves the database. The provider-side cap is the only limit that survives a leak.
+**Set a spend cap in the provider's own dashboard.** Prumo's cap governs what _Prumo_ will spend with that key, and today it spends nothing. It has no authority over what anyone else does with the same key once it leaves the database. The provider-side cap is the only limit that survives a leak.
 
 🔴 **Not verified:** which of the thirteen mapped providers offer a per-key spend limit as of 2026-08. `docs/PROVEDORES.md` was compiled by reading official documentation, not by opening thirteen paid accounts and testing. Where a provider offers only an account-level cap, or none, the damage from a leaked key is bounded by your payment method, not by anything Prumo can do. Verifying this per provider is a documented open item, and until it is closed, treat every key you paste as unlimited.
 
-Keep `verificada_em` in mind: Prumo validates a key with one cheap call to the provider when you save it. That call proves the key works, which also means the key was used. Providers that bill per request will show it.
+**Saving a key uses it once**, in a call that asks the provider about the account or its models, and not for an image. Seven providers have one: Replicate, OpenAI, Google, Together, DeepInfra, WaveSpeed and KIE.ai. For fal, BFL, Runware, Novita and Segmind there is no such call that proves anything, so the key is stored and the screen says it was not checked.
 
 ## Operator checklist
 
-For anyone self-hosting, including the official instance. Every item exists because skipping it silently removes a defense.
+For anyone self-hosting. Every item exists because skipping it silently removes a defense.
 
 **1. Generate `PRUMO_KEK` with a CSPRNG.** 32 bytes, base64:
 
@@ -135,13 +139,13 @@ docker compose up -d --wait
 
 ✅ CI does this on every pull request, onto an empty instance, and signs in with the restored account. 🧪 It does not decrypt a stored key afterwards, so that half is yours to rehearse: a restore that brings the rows back but not the KEK version that wrapped them is a restore that produced a database of unreadable ciphertext. The rehearsal is a gate for M9 (public), not a suggestion: no external user before it passes.
 
-**5. The Postgres role Prumo connects as must not be superuser and must not have `BYPASSRLS`.** Row-level security is the second door behind `usuario_id` in every repository query. A superuser role walks through both, and the isolation test still passes, because the test connects as the same role that ignores the policy — decorative RLS looks identical to working RLS from inside the application.
+**5. Leave the restricted role alone.** Row-level security is the second door behind `user_id` in every repository query, and Postgres opens it to a superuser and to any role with `BYPASSRLS`, whatever the policies say. In the default compose file the connecting user is a superuser, so every connection of the running server becomes `prumo_app` before it is used, and one that cannot is thrown away ([ADR 0013](adr/0013-application-runs-as-a-restricted-role.md)). ✅ A test asks the database who it is, and another tries to read somebody else's rows.
 
 ```sql
-SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user;
+SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'prumo_app';
 ```
 
-Both flags must be `f`. Additionally, the role's `GRANT` on `lancamento` must exclude `UPDATE` and `DELETE`: the ledger is append-only, and that is enforced by privilege, not by application discipline.
+Both flags must be `f`. A role you create by hand with the same name has to keep them that way.
 
 **6. HTTPS only.** The session cookie is host-only and carries an opaque token; the database stores only its SHA-256. Serve over plaintext HTTP and the token is readable in transit, which is a full account takeover including the ability to dispatch generations that spend the victim's provider balance. So ✅ the server refuses to sign anybody in over plain HTTP, except on localhost, and the page says so before it asks for a password. The price index stays open.
 
@@ -157,7 +161,7 @@ The certificate lives in the proxy, so the server cannot see HTTPS by itself: th
 
 There is no automatic "local network is safe" exception, because the thing behind the cookie is money. There is a deliberate one: an operator can write a plain `http://` address in `PRUMO_URL_PUBLICA`, for a network that something else encrypts, such as WireGuard. Signing in then works at that address, and the server prints a warning at every boot.
 
-**7. Do not expose the fingerprint pepper.** `credencial_provedor.impressao` is `HMAC-SHA256(pepper, plaintext key)`, used to stop the same key being registered twice. The pepper must live with the KEK, not in the database. Leaked alongside a dump, it lets an attacker _confirm_ a guessed key; it never reveals one.
+**7. Do not expose the fingerprint pepper.** `provider_credential.fingerprint` is `HMAC-SHA256(pepper, plaintext key)`, used to stop the same key being registered twice. The pepper must live with the KEK, not in the database. Leaked alongside a dump, it lets an attacker _confirm_ a guessed key; it never reveals one.
 
 **8. Workflows triggered by a fork receive no secrets.** This is a mandatory clause for the public repository. A pull request from a stranger with access to repository secrets is exfiltration in one commit.
 
@@ -165,21 +169,23 @@ There is no automatic "local network is safe" exception, because the thing behin
 
 ## What is enforced by machine, not by promise
 
-Listed so a reader does not have to trust a paragraph. Every item names the mechanism and its state. Nothing here is currently protecting product code, because product code does not exist yet — these land with the milestone that introduces the thing they guard.
+Listed so a reader does not have to trust a paragraph. ✅ means that something fails today when the rule is broken, and the row says what.
 
-| Rule                                                                    | Mechanism                                                                                                                                                                                                                                                     | State                                                                      |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| No route returns a stored key, not even masked                          | `credencial_provedor` is write-only by design; the UI reads `ultimos4` and `verificada_em` only. A read route is what an authorization bug turns into a mass leak                                                                                             | 🧪 M2                                                                      |
-| Provider key never reaches a log                                        | Mandatory redaction on the log serializer, plus provider error bodies sanitized before being written to `geracao.erro_detalhe` — several providers echo part of the received header back in the message                                                       | 🧪 M2                                                                      |
-| The redaction actually works                                            | CI runs a full generation against a test key and greps the whole log for that key's prefix. A hit fails the build. This is the gate that makes the row above checkable instead of aspirational                                                                | 🧪 M2                                                                      |
-| `axios` is banned repository-wide                                       | Boundary rule in `dependency-cruiser`. Its error object carries `config.headers`; one `console.error(err)` in a rare branch publishes a user's key. HTTP client is `fetch`/undici                                                                             | 🧪 M0                                                                      |
-| Domain and application layers cannot import an HTTP client, S3, or `fs` | `dependency-cruiser`, denylist-with-named-exceptions, not allowlist-by-name. This is what mechanically enforces "no external I/O inside a transaction" — a retried transaction that re-calls a provider bills twice, and an external effect has no rollback   | 🧪 M0                                                                      |
-| Every boundary rule is proven to fail                                   | Each rule ships with a planted violation that must be rejected. A rule that has never fired may be broken: the equivalent rule in a prior project reported "no dependency violations found" for months with React inside the domain layer                     | 🧪 M0                                                                      |
-| AAD is recalculated, never stored                                       | Derived from the row as `v1                                                                                                                                                                                                                                   | id \| usuario_id \| provedor \| tipo` at encrypt and decrypt time \| 🧪 M2 |
-| Outbound request destinations are a closed list in code                 | There is no `base_url` column in the schema, deliberately. The server makes authenticated calls with the user's key, so any endpoint sourced from editable data is a credential-exfiltration route                                                            | 🧪 M1                                                                      |
-| The spend ceiling cannot be raced                                       | Enforced by a conditional `UPDATE ... WHERE gasto + reservado + custo <= teto`; zero rows affected means the ceiling was hit. There is no check-then-act window for eight parallel dispatches to slip through                                                 | 🧪 M3                                                                      |
-| No credential in the repository                                         | `ferramental/segredo/varrer-segredo.mjs` scans what Git tracks, wired into the pre-commit hook and the `verificar` gate; gitleaks in CI as the second pass                                                                                                    | 🧪 M0                                                                      |
-| Retry is forbidden where it would double-bill                           | A read timeout against a model with `suporta_idempotencia=false` moves the generation to `duvida_de_cobranca` instead of retrying. WaveSpeed states in writing that a disconnected response can still correspond to a prediction that was accepted and billed | 🧪 M4                                                                      |
+| Rule                                                                                  | What enforces it                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No route returns a stored key, not even masked                                        | ✅ The contract has no such route, and the server validates every answer against it. The screen gets the last four characters and the date of the last check                                                                                          |
+| A key moved to another user, provider or row does not open                            | ✅ `vault.test.ts`. The identity of the row is part of the encryption and is worked out again each time                                                                                                                                               |
+| A user reaches nothing of another user                                                | ✅ `database.test.ts`, against a real Postgres, with the role the server uses                                                                                                                                                                         |
+| The spending cap cannot be raced                                                      | ✅ `database.test.ts`: two reservations for the last cent at the same time, one winner. Nothing calls the reservation yet                                                                                                                             |
+| A key in a known header or field never reaches the log                                | ✅ `no-secret-in-log.test.ts`. The same file states two gaps: a field nested more than two levels down, and a provider that repeats the key inside a sentence. The second one has to be closed in the adapter, before the error reaches the logger 🧪 |
+| `PRUMO_KEK`, the pepper and the password never reach the log                          | ✅ The `compose-smoke` job searches the container's log for the three                                                                                                                                                                                 |
+| Use cases and domain cannot import an HTTP client, a database driver or a file system | ✅ `dependency-cruiser`, with violations planted on purpose in the `portao` job. It reads imports, so it does not see the global `fetch`                                                                                                              |
+| `axios` stays out                                                                     | ✅ `dependency-review` refuses it in a pull request, at any depth. `dependency-cruiser` has the same rule. Its error object carries `config.headers`, and one `console.error(err)` publishes a key                                                    |
+| No credential in the repository                                                       | ✅ A scan of everything Git tracks, in `npm run verificar`, with a planted one in the `portao` job                                                                                                                                                    |
+| `.env` stays out of the Docker image                                                  | ✅ `compose-smoke` looks for it in the build stage                                                                                                                                                                                                    |
+| Where a key can be sent is a closed list in code                                      | There is no `base_url` column, and the addresses are constants in `providers/verify.ts`. Kept by review: no test would notice a new one                                                                                                               |
+| The job that installs npm packages cannot write to the repository                     | The permissions in `index.yml`. The job that can push installs nothing                                                                                                                                                                                |
+| A read timeout is not retried when it could bill twice                                | 🧪 Comes with the adapters. The generation becomes `billing doubt`, and a person looks                                                                                                                                                                |
 
 ## What is not a vulnerability
 
@@ -189,9 +195,7 @@ These are documented design consequences. Reporting them is fine, and they will 
 - `PRUMO_KEK` in an environment variable, absent a new attack that reads it without code execution on the host;
 - the last four digits of a key being visible in the UI;
 - Prumo's budget ceiling not limiting what the provider bills through the same key outside Prumo;
-- a ledger line marked `estimado` differing from the provider's invoice — Replicate exposes no billing API, so that line is an estimate permanently, and the estimate is labeled as one on screen.
-
-An **unlabeled** estimate presented as a fact, on the other hand, is a bug worth reporting, because the whole product rests on the difference.
+- a price in the index that is wrong or old. It matters, and it has [its own form](https://github.com/Navesz/prumo/issues/new?template=price_correction.yml).
 
 ## Known limitations
 
@@ -201,21 +205,21 @@ Stated with the repository's marks, unretouched.
 
 🔴 **Accounting for a generation that failed after the provider billed is undecided.** Until it is, no spend screen gets written — a spend screen built on an undecided rule is a screen that will lie.
 
-🔴 **Image retention is undecided.** Generated bytes live in Prumo's storage with no expiry policy yet. Deciding retention after the first write turns it into a migration of large data, and it is also a privacy question: prompts and outputs can be personal.
+🧪 **Images will be kept until their owner deletes them** ([ADR 0010](adr/0010-assumed-scale-and-retention.md)). Prompts and pictures can be personal, and the deletion that removes everything of one person is not written. Nothing is stored today.
 
-🧪 **The entire architecture is decided, not measured.** The prior system this reasoning was inherited from has no backend at all. Every claim about behavior under concurrency, latency, or volume in this repository is a decision, not a measurement. Treating 🧪 as ✅ is the specific error the marks exist to prevent.
+🔴 **There is no command to change the KEK.** Rewrapping one row works and is tested, and running it over an instance is not written. If `PRUMO_KEK` leaks, changing it in `.env` only makes the stored keys unreadable. Revoke the keys at the providers, which is the only thing that stops the spending, and store new ones.
 
-🧪 **The AWS KMS and GCP KMS plugs are specified, not written.** Today the only implemented KEK provider is `env` — and today nothing is implemented at all, which is the honest version of the same sentence.
+🧪 **Nothing was measured under load.** The cap and the isolation between users have tests with a real database. How the server behaves with many users is not known.
 
-🧪 **Webhook signature verification is designed and unwritten.** `provedor.assina_gancho` enumerates four schemes (`ed25519_jwks`, `hmac_standard`, `segredo_url`, `nenhuma`) precisely because the providers disagree. Until it exists and is tested, an unauthenticated webhook endpoint is an unauthenticated webhook endpoint.
+🧪 **The AWS KMS and GCP KMS plugs are not written.** The only place a KEK can live today is `PRUMO_KEK`.
 
-🧪 **SSE through a real reverse proxy is unproven.** Any buffering proxy kills SSE silently. This is a reliability issue, not a security one, but a "generation finished" event that never arrives while the image URL expires — ten minutes at BFL — loses an image the user already paid for.
+🧪 **There is no webhook endpoint, and no signature check.** Providers sign in different ways or not at all, so the check comes together with the endpoint or not at all.
 
 🧪 **Rate limiting lives in process memory.** Correct today because Prumo deploys as one process. It becomes wrong the day a second process is added, and it becomes wrong quietly. A restart also clears it.
 
 ✅ **The sign-in limit by e-mail can be used against the owner of that e-mail.** Three or more machines that keep failing on it keep new sign-ins to that account closed for as long as they go on. Sessions already open keep working. Without that limit the same machines would have unlimited guesses, which is worse.
 
-🧪 **A single process is a single point of failure.** A deploy takes down HTTP, the worker, and SSE together. Drain mode (stop capturing, wait 30 s, exit) reduces the damage; the real fix is redundancy, which is the architecture this project deliberately declined.
+🧪 **A single process is a single point of failure.** A deploy takes the whole instance down for a moment. The fix is redundancy, which this project declined on purpose ([ADR 0006](adr/0006-single-process-topology.md)).
 
 ---
 
