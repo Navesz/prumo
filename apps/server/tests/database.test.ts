@@ -457,7 +457,7 @@ describe('the stored price index', () => {
       { name: 'old', costNano: null, noCostReason: 'not_verified' },
       { name: 'token', costNano: null, noCostReason: 'billed_per_token' },
     ])
-    const kept = await sql<{ total: string }>`SELECT count(*) AS total FROM price`.execute(adminDb)
-    expect(kept.rows[0]?.total).toBe('2')
+    const kept = await sql<{ total: bigint }>`SELECT count(*) AS total FROM price`.execute(adminDb)
+    expect(kept.rows[0]?.total).toBe(2n)
   })
 })
