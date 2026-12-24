@@ -20,10 +20,10 @@ updates:
       time: '06:00'
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
-    # A release has to be public for a week before it is proposed. Most malicious
-    # versions are found and pulled within days, and this repository holds other
-    # people's paid API keys. Security fixes are not delayed: GitHub applies the
-    # cooldown to version updates only.
+    # A release has to be public for a week before it is proposed, so that a bad
+    # one has time to be noticed and pulled. This code holds other people's paid
+    # API keys. Security fixes are not delayed: GitHub applies the cooldown to
+    # version updates only.
     cooldown:
       default-days: 7
     commit-message:
