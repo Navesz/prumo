@@ -36,7 +36,7 @@
 # Price data — wrong numbers do not crash, they lie
 # ---------------------------------------------------------------------------
 
-# Every row carries `fonte`, `coletado_em` and `metodo`, and drops out of the
+# Every row carries `source`, `collectedAt` and `method`, and drops out of the
 # ranking after 30 days. A number changed without its source is not a smaller
 # problem than a number changed wrongly — both make the router pick a route
 # with confidence and the ledger report a spend that never happened.

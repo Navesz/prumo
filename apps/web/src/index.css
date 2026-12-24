@@ -3,22 +3,17 @@
 /*
  * Estes dois imports não são enfeite, e os dois foram medidos no CSS emitido.
  *
- * `shadcn/tailwind.css` define nove `@custom-variant` — data-active, data-open,
- * data-closed, data-checked, data-selected, data-disabled e afins. O Tailwind 4
- * conhece `data-*` nativamente, então sem este import a página COMPILA e quase
- * funciona: `data-active:` vira `[data-active]`, atributo presente com qualquer
- * valor. A definição do shadcn é `[data-state="active"], [data-active]:not(
- * [data-active="false"])`. A diferença é o `="false"` — um componente que
- * escreva o atributo com valor falso recebe o estilo de ATIVO. Hoje funcionaria
- * por sorte, e `tabs.tsx` usa `data-active:` onze vezes.
+ * `shadcn-tailwind.css` define as variantes `data-*` dos componentes. O motivo de
+ * não bastarem as do Tailwind está escrito no próprio arquivo.
  *
  * `tw-animate-css` traz `animate-in` / `animate-out`, que não são do Tailwind
  * core. Sem ele o CSS emitido não contém NENHUMA regra para eles — conferido
  * com grep no bundle — e a entrada e a saída do tooltip simplesmente não
  * acontecem, sem erro em lugar nenhum.
  */
-@import 'shadcn/tailwind.css';
+@import './styles/shadcn-tailwind.css';
 @import 'tw-animate-css';
+@import './price-index/price-index.css';
 
 /*
  * Auto-hospedado, não Google Fonts. Uma folha de estilo buscada num terceiro a

@@ -1,0 +1,162 @@
+name: Price index
+
+# Reads the prices once a day and publishes them: https://navesz.github.io/prumo/
+#
+# Three jobs, split by what each one is allowed to do. The first runs the code of a few
+# hundred npm packages and reads what other companies wrote, so it can write nothing. The
+# second can push and open issues, and installs nothing. The third can publish, and does
+# only that.
+#
+# It never runs on a pull request, and must not: a stranger's change to a collector would
+# be published with the name of this project on it.
+
+on:
+  schedule:
+    # Not on the hour, when every other schedule on GitHub starts.
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+  # A change to the page goes out when it is merged. It uses the prices already stored.
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/catalog/**'
+      - 'scripts/build-*.mjs'
+      - 'scripts/data-branch.sh'
+      - 'scripts/social-image.mjs'
+      - '.github/workflows/index.yml'
+
+concurrency:
+  # One at a time, and never cancelled: a run cut in half could have stored the prices
+  # and not published them.
+  group: price-index
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REMOTE: ${{ github.server_url }}/${{ github.repository }}
+
+jobs:
+  read:
+    name: Read and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      collected: ${{ steps.collect.outcome == 'success' }}
+      generated: ${{ steps.build.outputs.generated }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx tsc -b
+
+      - name: Open the prices of yesterday
+        run: bash scripts/data-branch.sh open "$REMOTE" data
+
+      # A provider that fails keeps its last good prices, so this is green on a bad day.
+      # The next job is the one that says so.
+      - name: Read the providers
+        id: collect
+        if: github.event_name != 'push' || hashFiles('data/catalog.json') == ''
+        run: node scripts/build-catalog.mjs --data data
+
+      - name: Build the site
+        id: build
+        run: |
+          node scripts/build-site.mjs --data data
+          generated=$(jq --exit-status --raw-output .generatedAt dist/site/catalog.json)
+          echo "generated=$generated" >> "$GITHUB_OUTPUT"
+
+      - name: Take the picture that goes with a link
+        run: node scripts/social-image.mjs
+
+      - name: Open it and use it
+        run: node scripts/check-site.mjs
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/site
+
+      - uses: actions/upload-artifact@v7
+        if: steps.collect.outcome == 'success'
+        with:
+          name: reading
+          path: |
+            data/catalog.json
+            data/history.jsonl
+            data/report.json
+          retention-days: 7
+
+  store:
+    name: Store the reading
+    needs: read
+    if: needs.read.outputs.collected == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # Pushes to catalog-data. main is protected and refuses it.
+      contents: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: reading
+          path: reading
+
+      - name: Add it to the catalog-data branch
+        run: |
+          gh auth setup-git
+          bash scripts/data-branch.sh store "$REMOTE" stored reading
+
+      # Even when the push failed: that a provider is gone is news on its own.
+      - name: Tell somebody when a provider could not be read
+        if: always()
+        run: node scripts/report-readings.mjs reading/report.json
+
+  deploy:
+    name: Publish
+    needs: [read, store]
+    # Also when nothing was stored, and when storing failed. The prices are good, and
+    # tomorrow's reading starts from the last ones that were stored.
+    if: ${{ !cancelled() && needs.read.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+      - name: The public address answers with these prices
+        env:
+          PAGE: ${{ steps.deploy.outputs.page_url }}
+          GENERATED: ${{ needs.read.outputs.generated }}
+        run: |
+          for attempt in $(seq 1 30); do
+            # The run in the address goes around the ten minutes a copy is kept for.
+            seen=$(curl -fsS "${PAGE}catalog.json?run=$GITHUB_RUN_ID-$attempt" | jq -r .generatedAt || true)
+            if [ "$seen" = "$GENERATED" ]; then echo "$PAGE has the prices of $seen"; exit 0; fi
+            sleep 5
+          done
+          echo "$PAGE has the prices of ${seen:-nothing}, and not of $GENERATED"; exit 1

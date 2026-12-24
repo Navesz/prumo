@@ -1,0 +1,672 @@
+{
+  "readOn": "2026-12-24",
+  "source": "https://api.deepinfra.com/models/list",
+  "trimmed": "image models only, and only the fields the collector reads",
+  "models": [
+    {
+      "model_name": "Bria/Bria-3.2",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/Bria-3.2-vector",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/blur_background",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/enhance",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/erase",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/erase_foreground",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/expand",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/fibo",
+      "type": "text-to-image",
+      "deprecated": 1793115534,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/fibo-1.5",
+      "type": "text-to-image",
+      "deprecated": 1793115537,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/fibo-2.0",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/fibo_edit",
+      "type": "text-to-image",
+      "description": "For a limited time, Fibo Edit is free on DeepInfra",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/fibo_edit-1.5",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/gen_fill",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/remove_background",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1.8,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/remove_background_guided",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 3,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Bria/replace_background",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "ByteDance/Seedream-4",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "ByteDance/Seedream-4.5",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "ByteDance/Seedream-5.0-Pro",
+      "type": "text-to-image",
+      "pricing": {
+        "short": "$0.0495 - $0.099 / image",
+        "full": "$0.0495/image up to 1.5K, $0.099/image above; plus $0.0033 per input image after the first",
+        "type": "image_units",
+        "cents_per_image_unit": 9.9,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "ByteDance/Seedream-5.5",
+      "type": "text-to-image",
+      "pricing": {
+        "short": "$0.023 - $0.091 / image",
+        "full": "$0.023/image up to 1.5K, $0.04025/image up to 2K (the default), $0.09085/image above, up to 2880x2880; plus $0.0092 per input image",
+        "type": "image_units",
+        "cents_per_image_unit": 2.3,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "ClarityAI/creative",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 5,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "ClarityAI/crystal",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 5,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "ClarityAI/flux",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 20,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "CompVis/stable-diffusion-v1-4",
+      "type": "text-to-image",
+      "deprecated": 1796161613,
+      "pricing": { "type": "time", "cents_per_sec": 0.05 }
+    },
+    {
+      "model_name": "PrunaAI/p-image",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 0.5,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "PrunaAI/p-image-2",
+      "type": "text-to-image",
+      "pricing": {
+        "discount": 0.3,
+        "discount_ends_at": 1798671599,
+        "short": "$0.001 - $0.07 / image",
+        "full": "Per image, by mode and output size (0.25 / 0.5 / 1 / 2 / 4 / 8 MP): quality (default) $0.005 / $0.0065 / $0.008 / $0.014 / $0.025 / $0.035; speed $0.003 / $0.0045 / $0.006 / $0.009 / $0.015 / $0.025; cost $0.001 / $0.0015 / $0.003 / $0.006 / $0.012 / $0.022; max $0.03 / $0.03 / $0.03 / $0.045 / $0.06 / $0.07. The size is that of the returned image; requests with an input image (edits, style transfer) cost at least the 1 MP price.",
+        "type": "image_units",
+        "cents_per_image_unit": 0.8,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "PrunaAI/p-image-Edit",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Qwen/Qwen-Image-3.0-Pro",
+      "type": "text-to-image",
+      "pricing": {
+        "short": "$0.0344 - $0.0688 / image",
+        "full": "$0.0344/image up to 1.5K (2.25 MP), $0.0688/image above; plus $0.00275 per input image",
+        "type": "image_units",
+        "cents_per_image_unit": 3.438,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Wan-AI/Wan2.6-Image-Edit",
+      "type": "text-to-image",
+      "deprecated": 1797242509,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 3,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Wan-AI/Wan2.6-T2I",
+      "type": "text-to-image",
+      "deprecated": 1797242505,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 3,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "Wan-AI/Wan2.7-Image-Edit",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 3,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "XpucT/Deliberate",
+      "type": "text-to-image",
+      "deprecated": 1796161613,
+      "pricing": { "type": "time", "cents_per_sec": 0.05 }
+    },
+    {
+      "model_name": "black-forest-labs/FLUX-1-Redux-dev",
+      "type": "text-to-image",
+      "deprecated": 1792782503,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1.2,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 25,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "black-forest-labs/FLUX-1-dev",
+      "type": "text-to-image",
+      "deprecated": 1801407600,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 0.9,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 25,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "black-forest-labs/FLUX-1-schnell",
+      "type": "text-to-image",
+      "deprecated": 1801407600,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 0.05,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 1,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "black-forest-labs/FLUX-1.1-pro",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 4,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "black-forest-labs/FLUX-2-dev",
+      "type": "text-to-image",
+      "deprecated": 1801407600,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 28,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "black-forest-labs/FLUX-2-klein-4b",
+      "type": "text-to-image",
+      "deprecated": 1801407600,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1.4,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "black-forest-labs/FLUX-2-klein-9b",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1.5,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "black-forest-labs/FLUX-2-max",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 10,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "default_price_cents": 7,
+        "usage_from_cost": true
+      }
+    },
+    {
+      "model_name": "black-forest-labs/FLUX-2-pro",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1.5,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": true
+      }
+    },
+    {
+      "model_name": "black-forest-labs/FLUX.1-Kontext-dev",
+      "type": "text-to-image",
+      "deprecated": 1791482344,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 25,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "google/gemini-3-pro-image",
+      "type": "text-to-image",
+      "pricing": {
+        "full": "560 tokens per input image, with output image costs scaling by resolution: 1120 tokens ($0.134) for 1K and 2K (roughly 1MP and 4MP), and 2000 tokens ($0.24) for 4K (roughly 16MP)",
+        "type": "input_tokens",
+        "cents_per_input_token": 0.012
+      }
+    },
+    {
+      "model_name": "google/nano-banana-2",
+      "type": "text-to-image",
+      "pricing": {
+        "full": "1120 tokens per input image, with output image costs scaling by resolution: 747 tokens ($0.045) for 512 (roughly 0.25MP), 1120 tokens ($0.067) for 1K (roughly 1MP), 1680 tokens ($0.101) for 2K (roughly 4MP), and 2520 tokens ($0.151) for 4K (roughly 16MP)",
+        "type": "input_tokens",
+        "cents_per_input_token": 0.006
+      }
+    },
+    {
+      "model_name": "google/nano-banana-2-lite",
+      "type": "text-to-image",
+      "pricing": {
+        "full": "1120 tokens ($0.034) per output image at the single supported 1K resolution (roughly 1MP)",
+        "type": "input_tokens",
+        "cents_per_input_token": 0.003
+      }
+    },
+    {
+      "model_name": "google/nano-banana-pro",
+      "type": "text-to-image",
+      "pricing": {
+        "full": "560 tokens per input image, with output image costs scaling by resolution: 1120 tokens ($0.134) for 1K and 2K (roughly 1MP and 4MP), and 2000 tokens ($0.24) for 4K (roughly 16MP)",
+        "type": "input_tokens",
+        "cents_per_input_token": 0.012
+      }
+    },
+    {
+      "model_name": "inclusionAI/Ming-Image-0.1-Design",
+      "type": "text-to-image",
+      "deprecated": 1794591569,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 12,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "inclusionAI/Ming-Image-0.1-Design-Layer",
+      "type": "text-to-image",
+      "deprecated": 1794591570,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 12,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "inclusionAI/Ming-Image-0.2-Design",
+      "type": "text-to-image",
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 1,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 12,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "run-diffusion/Juggernaut-Flux",
+      "type": "text-to-image",
+      "deprecated": 1751283332,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 0.9,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 25,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "run-diffusion/Juggernaut-Lightning-Flux",
+      "type": "text-to-image",
+      "deprecated": 1751283332,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 0.9,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 25,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "runwayml/stable-diffusion-v1-5",
+      "type": "text-to-image",
+      "deprecated": 1796161613,
+      "pricing": { "type": "time", "cents_per_sec": 0.05 }
+    },
+    {
+      "model_name": "stabilityai/sd3.5",
+      "type": "text-to-image",
+      "deprecated": 1796161613,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 6,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "stabilityai/sd3.5-medium",
+      "type": "text-to-image",
+      "deprecated": 1796161613,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 3,
+        "default_width": 0,
+        "default_height": 0,
+        "default_iterations": 0,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "stabilityai/sdxl-turbo",
+      "type": "text-to-image",
+      "deprecated": 1796161613,
+      "pricing": {
+        "type": "image_units",
+        "cents_per_image_unit": 0.02,
+        "default_width": 1024,
+        "default_height": 1024,
+        "default_iterations": 5,
+        "usage_from_cost": false
+      }
+    },
+    {
+      "model_name": "stabilityai/stable-diffusion-2-1",
+      "type": "text-to-image",
+      "deprecated": 1796161613,
+      "pricing": { "type": "time", "cents_per_sec": 0.05 }
+    }
+  ]
+}

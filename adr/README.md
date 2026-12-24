@@ -2,7 +2,7 @@
 
 Decisions that are expensive to reverse, with the reasoning that produced them and the measurement that would overturn them.
 
-Every record here predates the product. Prumo is at M0/M1 — the verification gate and the empty vertical skeleton — and **no product feature exists yet**. Nothing in this directory describes running software. Where a record states a number that was measured, it names the measurement; where it states a number that was assumed, it says so.
+The first twelve records predate the code. Some of what they decided runs today: money as an integer (0003), the key vault (0004), the cap in the `WHERE` clause (0007), oRPC (0011), the day cap (0012). The queue, the leases and the gallery (0008, 0009, 0010) wait for the studio, which **does not exist yet**. Where a record states a number that was measured, it names the measurement; where it states a number that was assumed, it says so.
 
 ## Index
 
@@ -21,6 +21,10 @@ Every record here predates the product. Prumo is at M0/M1 — the verification g
 | [0011](0011-orpc-instead-of-ts-rest.md)               | oRPC instead of ts-rest                                                       | Accepted | 2026-08-24 |
 | [0012](0012-day-cap-not-session-cap.md)               | A day cap, not a session cap                                                  | Accepted | 2026-08-24 |
 | [0013](0013-application-runs-as-a-restricted-role.md) | The application runs as a role that cannot bypass RLS                         | Accepted | 2026-08-25 |
+| [0014](0014-the-operator-states-the-address.md)       | The operator states the address and the proxy; the server guesses neither     | Accepted | 2026-12-24 |
+| [0015](0015-a-price-is-read-whole-or-not-at-all.md)   | A price is read whole, or not at all                                          | Accepted | 2026-12-24 |
+| [0016](0016-english-first-and-portuguese.md)          | The screen speaks English first, and Portuguese                               | Accepted | 2026-12-24 |
+| [0017](0017-the-index-is-public-before-the-studio.md) | The price index is public before the studio exists                            | Accepted | 2026-12-24 |
 
 ## Format
 
@@ -51,4 +55,4 @@ Open one before merging a change that affects: the public HTTP contract, the mon
 - 🧪 decided but not measured
 - 🔴 blocks code — an open question that stops work until it is answered
 
-Treating 🧪 as ✅ is the mistake the marks exist to prevent. This architecture is 🧪 nearly everywhere: the project it inherits its reasoning from has no backend at all.
+Treating 🧪 as ✅ is the mistake the marks exist to prevent. The studio is 🧪 from end to end: the project it inherits its reasoning from has no backend at all.

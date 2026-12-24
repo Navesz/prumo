@@ -4,9 +4,10 @@ import { createBudgets } from './app/budgets.js'
 import { createCatalog } from './app/catalog.js'
 import { createCredentials } from './app/credentials.js'
 import { ConfigError, loadConfig } from './config.js'
-import { APP_ROLE, createDb, createPool } from './db/connection.js'
-import { migrateToLatest } from './db/migrate.js'
+import { APP_ROLE, createDb, createPool, unreachableDatabase } from './db/connection.js'
+import { migrateDatabase } from './db/migrate.js'
 import { createUnitOfWork } from './db/unit-of-work.js'
+import { plainHttpNotice } from './http/public-address.js'
 import { createServer } from './http/server.js'
 import { createHttpVerifier } from './providers/verify.js'
 import { createEnvVault } from './vault/index.js'
@@ -27,28 +28,17 @@ import {
 async function main(): Promise<void> {
   const config = loadConfig()
 
-  // Two pools, and the split is a security boundary rather than tidiness.
-  //
-  // Migrations need the owner: CREATE TABLE, CREATE EXTENSION, CREATE ROLE. The
-  // application must NOT run as the owner, because in the default deployment the
-  // owner is the cluster superuser, and a superuser ALWAYS bypasses row level
-  // security no matter how many policies are FORCED. So the admin pool opens,
-  // migrates, and closes before the app pool exists.
-  //
   // Migrations run here, before anything can serve a request against a schema
-  // that is not there yet. Under an advisory lock, so two replicas starting in
-  // the same second do not race each other.
-  const adminPool = createPool({
-    connectionString: config.databaseUrl,
-    applicationName: 'prumo-migrate',
-    max: 2,
+  // that is not there yet, and on a pool that is closed before the next one opens.
+  // Two pools, and the split is a security boundary rather than tidiness: the first
+  // is the owner, the second runs as the restricted role.
+  const migration = await migrateDatabase(config.databaseUrl).catch((error: unknown) => {
+    const unreachable = unreachableDatabase(error, config.databaseUrl)
+    throw unreachable === null ? error : new ConfigError(unreachable)
   })
-
-  const migration = await migrateToLatest(createDb(adminPool))
   if (migration.applied.length > 0) {
     process.stdout.write(`applied migrations: ${migration.applied.join(', ')}\n`)
   }
-  await adminPool.end()
 
   const pool = createPool({
     connectionString: config.databaseUrl,
@@ -125,6 +115,9 @@ async function main(): Promise<void> {
   })
 
   await app.listen({ host: config.host, port: config.port })
+
+  const notice = plainHttpNotice(config.publicUrl)
+  if (notice !== null) process.stderr.write(`${notice}\n`)
 }
 
 main().catch((error: unknown) => {

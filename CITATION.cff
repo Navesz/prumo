@@ -11,13 +11,13 @@ date-released: 2026-08-24
 authors:
   - name: Prumo contributors
 abstract: >-
-  An open-source, self-hosted platform for generating images through the user's
-  own provider API keys: one prompt fanned out across several models at once,
-  the cost of each image on screen before it is spent, a spending ceiling
-  enforced by the database, and a sourced, dated price index across thirteen
-  providers so the cheapest route can be chosen instead of guessed. This release
-  identifies a pre-release repository: the architecture, database schema and
-  provider survey are written, and no product feature is implemented yet.
+  An open index of what each provider charges for one image in each AI image
+  model. Every price is kept as the formula the provider states, with its source,
+  the date it was read and how, and the cost is worked out at the size asked for.
+  The data is published as JSON and read again once a day. The same software can
+  be self-hosted, with accounts, an encrypted vault for provider API keys and
+  spending caps enforced by the database, as the base of a studio that will
+  generate images through the user's own keys. The studio is not implemented yet.
 license: Apache-2.0
 repository-code: https://github.com/Navesz/prumo
 url: https://navesz.github.io/prumo/

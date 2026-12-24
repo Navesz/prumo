@@ -1,0 +1,159 @@
+{
+  "readOn": "2026-12-24",
+  "source": "https://fal.ai/models/<id>/llms.txt",
+  "trimmed": "up to the end of the pricing section, without the descriptions",
+  "models": [
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/flux/schnell",
+      "title": "FLUX.1 [schnell]",
+      "billingMessage": "Images are billed by rounding up to the nearest megapixel.",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# FLUX.1 [schnell]\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/flux/schnell`\n- **Model ID**: `fal-ai/flux/schnell`\n- **Category**: text-to-image\n- **Kind**: inference\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| megapixel | $0.003 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/flux/dev",
+      "title": "FLUX.1 [dev]",
+      "billingMessage": "Images are billed by rounding up to the nearest megapixel.",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# FLUX.1 [dev]\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/flux/dev`\n- **Model ID**: `fal-ai/flux/dev`\n- **Category**: text-to-image\n- **Kind**: inference\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| megapixel | $0.025 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/flux-pro/v1.1",
+      "title": "FLUX1.1 [pro]",
+      "billingMessage": "Images are billed by rounding up to the nearest megapixel.",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# FLUX1.1 [pro]\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/flux-pro/v1.1`\n- **Model ID**: `fal-ai/flux-pro/v1.1`\n- **Category**: text-to-image\n- **Kind**: inference\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| megapixel | $0.04 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/flux-2",
+      "title": "FLUX 2",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# FLUX 2\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/flux-2`\n- **Model ID**: `fal-ai/flux-2`\n- **Category**: text-to-image\n- **Kind**: inference\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| megapixel | $0.012 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/flux-2/klein/4b",
+      "title": "FLUX.2 [klein] 4B",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# FLUX.2 [klein] 4B\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/flux-2/klein/4b`\n- **Model ID**: `fal-ai/flux-2/klein/4b`\n- **Category**: text-to-image\n- **Kind**: inference\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| megapixel | $0.005 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/flux-2/klein/9b",
+      "title": "FLUX.2 [klein] 9B",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# FLUX.2 [klein] 9B\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/flux-2/klein/9b`\n- **Model ID**: `fal-ai/flux-2/klein/9b`\n- **Category**: text-to-image\n- **Kind**: inference\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| megapixel | $0.006 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "image-to-image",
+      "id": "fal-ai/flux-2/klein/4b/edit",
+      "title": "FLUX.2 [klein] 4B",
+      "discovery": { "tags": ["task:edit-image"] },
+      "page": "# FLUX.2 [klein] 4B\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/flux-2/klein/4b/edit`\n- **Model ID**: `fal-ai/flux-2/klein/4b/edit`\n- **Category**: image-to-image\n- **Kind**: inference\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| megapixel | $0.01 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/flux-2/klein/4b/base",
+      "title": "FLUX.2 [klein] 4B Base",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# FLUX.2 [klein] 4B Base\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/flux-2/klein/4b/base`\n- **Model ID**: `fal-ai/flux-2/klein/4b/base`\n- **Category**: text-to-image\n- **Kind**: inference\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| megapixel | $0.009 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/sana",
+      "title": "Sana",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# Sana\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/sana`\n- **Model ID**: `fal-ai/sana`\n- **Category**: text-to-image\n- **Kind**: inference\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| megapixel | $0.001 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/bytedance/seedream/v4/text-to-image",
+      "title": "Bytedance Seedream V4 Text To Image",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# Bytedance Seedream V4 Text To Image\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/bytedance/seedream/v4/text-to-image`\n- **Model ID**: `fal-ai/bytedance/seedream/v4/text-to-image`\n- **Category**: text-to-image\n- **Kind**: inference\n\n**Tags**: stylized, transform\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| image | $0.03 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/bytedance/seedream/v4.5/text-to-image",
+      "title": "Bytedance Seedream V4.5 Text To Image",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# Bytedance Seedream V4.5 Text To Image\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/bytedance/seedream/v4.5/text-to-image`\n- **Model ID**: `fal-ai/bytedance/seedream/v4.5/text-to-image`\n- **Category**: text-to-image\n- **Kind**: inference\n\n**Tags**: stylized, transform\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| image | $0.04 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/bria/text-to-image/base",
+      "title": "Bria Text-to-Image Base",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# Bria Text-to-Image Base\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/bria/text-to-image/base`\n- **Model ID**: `fal-ai/bria/text-to-image/base`\n- **Category**: text-to-image\n- **Kind**: inference\n\n**Tags**: image generation\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| generations | $0.04 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/fast-sdxl",
+      "title": "Stable Diffusion XL",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# Stable Diffusion XL\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/fast-sdxl`\n- **Model ID**: `fal-ai/fast-sdxl`\n- **Category**: text-to-image\n- **Kind**: inference\n\n**Tags**: diffusion, lora, embeddings, high-res, style\n\n\n\n## Pricing\n\nThis model uses GPU-based pricing on **GPU-A100** machines.\n\nFor more details, see [fal.ai pricing](https://fal.ai/pricing).\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "image-to-image",
+      "id": "fal-ai/flux-2/klein/realtime",
+      "title": "Flux 2 [klein] Realtime",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# Flux 2 [klein] Realtime\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/flux-2/klein/realtime`\n- **Model ID**: `fal-ai/flux-2/klein/realtime`\n- **Category**: image-to-image\n- **Kind**: inference\n\n**Tags**: realtime, image-to-image\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| compute second | $0.00194 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "image-to-image",
+      "id": "fal-ai/flux-2-lora-gallery/virtual-tryon",
+      "title": "Flux 2 Lora Gallery",
+      "discovery": { "tags": ["task:virtual-try-on"] },
+      "page": "# Flux 2 Lora Gallery\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/flux-2-lora-gallery/virtual-tryon`\n- **Model ID**: `fal-ai/flux-2-lora-gallery/virtual-tryon`\n- **Category**: image-to-image\n- **Kind**: inference\n\n**Tags**: stylized, transform\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| processed megapixel | $0.021 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "image-to-image",
+      "id": "fal-ai/evf-sam",
+      "title": "EVF-SAM2 Segmentation",
+      "billingMessage": "If you include negative prompts in your request, it will cost twice as much.",
+      "discovery": { "tags": ["task:segment-image"] },
+      "page": "# EVF-SAM2 Segmentation\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/evf-sam`\n- **Model ID**: `fal-ai/evf-sam`\n- **Category**: image-to-image\n- **Kind**: inference\n\n**Tags**: segmentation, mask\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| 1 | $0.005 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "image-to-image",
+      "id": "fal-ai/sam-3/image-rle",
+      "title": "Sam 3",
+      "discovery": { "tags": ["task:segment-image"] },
+      "page": "# Sam 3\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/sam-3/image-rle`\n- **Model ID**: `fal-ai/sam-3/image-rle`\n- **Category**: image-to-image\n- **Kind**: inference\n\n**Tags**: segmentation, rle, real-time, \n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| units | $0.005 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "image-to-image",
+      "id": "fal-ai/post-processing/blur",
+      "title": "Post Processing Blur",
+      "discovery": { "tags": ["task:blur-image"] },
+      "page": "# Post Processing Blur\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/post-processing/blur`\n- **Model ID**: `fal-ai/post-processing/blur`\n- **Category**: image-to-image\n- **Kind**: inference\n\n**Tags**: stylized, transform\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| image | $0.001 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "text-to-image",
+      "id": "fal-ai/qwen-image",
+      "title": "Qwen Image",
+      "billingMessage": "Images are billed by rounding up to the nearest megapixel.",
+      "discovery": { "tags": ["task:generate-image"] },
+      "page": "# Qwen Image\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/qwen-image`\n- **Model ID**: `fal-ai/qwen-image`\n- **Category**: text-to-image\n- **Kind**: inference\n\n**Tags**: text-to-image\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| megapixel | $0.02 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "image-to-image",
+      "id": "fal-ai/qwen-image-layered/lora",
+      "title": "Qwen Image Layered",
+      "discovery": { "tags": ["task:separate-image-layers"] },
+      "page": "# Qwen Image Layered\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/fal-ai/qwen-image-layered/lora`\n- **Model ID**: `fal-ai/qwen-image-layered/lora`\n- **Category**: image-to-image\n- **Kind**: inference\n\n**Tags**: qwen, lora\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| image | $0.06 |\n\n## API Information\n\n\n"
+    },
+    {
+      "category": "image-to-image",
+      "id": "baidu/unlimited-svg",
+      "title": "Unlimited SVG",
+      "discovery": { "tags": [] },
+      "page": "# Unlimited SVG\n\n\n\n## Overview\n\n- **Endpoint**: `https://fal.run/baidu/unlimited-svg`\n- **Model ID**: `baidu/unlimited-svg`\n- **Category**: image-to-image\n- **Kind**: inference\n\n**Tags**: svg, vectorization, image-to-svg, vector graphics\n\n\n\n## Pricing (USD, list prices)\n\n| Billing unit | List price |\n| --- | --- |\n| 1000 tokens | $0.1 |\n\n## API Information\n\n\n"
+    }
+  ]
+}

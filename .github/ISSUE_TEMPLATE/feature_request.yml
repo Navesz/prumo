@@ -6,10 +6,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        Prumo is at M0/M1: the foundation and the empty vertical skeleton. The
-        studio is M3, fan-out is M4, the live price index is M6. A proposal that
-        depends on a milestone that has not landed is still worth filing — say
-        so, and it gets parked instead of rejected.
+        The price index, accounts, the key vault and the spending caps work. The
+        studio that generates images comes next (M3), and sending one prompt to
+        several models after it (M4). A proposal that depends on a milestone that
+        has not landed is still worth filing — say so, and it gets parked instead
+        of rejected.
 
         The milestone table is in [PLANO.md](../../PLANO.md) (Portuguese).
   - type: textarea
@@ -90,5 +91,5 @@ body:
       label: Compatibility, schema, dependency, and license impact
       description: >-
         New tables or columns, new npm dependency (with its license), changes to
-        the ts-rest contract, anything that changes a stored shape. `axios` is
+        the API contract, anything that changes a stored shape. `axios` is
         banned project-wide, direct or transitive.

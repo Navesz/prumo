@@ -7,11 +7,12 @@ porque conteúdo diferente por cliente é drift esperando acontecer.
 
 Estas regras valem para toda sessão neste repositório. Não são sugestão.
 
-**Estado real em 24/08/2026: M0 e M1 em construção. Nenhuma funcionalidade de
-produto existe.** Não há migration, rota, adaptador de provedor, cofre ou tela —
-existem `PLANO.md`, `docs/` e o `ferramental/` vendorizado. Antes de escrever "o
-Prumo faz X", confira X no disco: descrever intenção como fato é o erro mais caro
-daqui, porque quem lê depois, pessoa ou IA, programa contra a descrição.
+**O que existe: o índice de preços, público e auto-hospedado, contas, cofre de
+chaves e teto de gasto. O que não existe: o estúdio.** Nada gera imagem, não há
+adaptador de provedor, fila, worker, galeria nem extrato. O estado de cada marco
+está no `PLANO.md` §11 e só lá. Antes de escrever "o Prumo faz X", confira X no
+disco: descrever intenção como fato é o erro mais caro daqui, porque quem lê
+depois, pessoa ou IA, programa contra a descrição.
 
 ## 0. 🔴 `herz`, `alicerce` e `openkartline` são REFERÊNCIA, não norma
 
@@ -34,12 +35,12 @@ foi configurado no nível do aplicativo, não deste repositório.
 
 Divergências já decididas. Não são descuido, não "corrija" para o padrão da casa:
 
-| Aqui                                 | Lá                                | Onde está escrito       |
-| ------------------------------------ | --------------------------------- | ----------------------- |
-| PostgreSQL 17                        | SQL Server (Herz)                 | `PLANO.md` §4           |
-| Dinheiro em nano-USD                 | centavo inteiro (padrão da casa)  | `PLANO.md` §5, vira ADR |
-| Interface em pt-BR, código em inglês | invariante 23 do Alicerce         | `PLANO.md` §9, vira ADR |
-| Lease de tarefa de 30 s a 120 s      | "nenhum job passa de 60 s" (Herz) | `PLANO.md` §5           |
+| Aqui                                          | Lá                                | Onde está escrito |
+| --------------------------------------------- | --------------------------------- | ----------------- |
+| PostgreSQL 17                                 | SQL Server (Herz)                 | `PLANO.md` §4     |
+| Dinheiro em nano-USD                          | centavo inteiro (padrão da casa)  | `adr/0003`        |
+| Interface em inglês e pt-BR, código em inglês | invariante 23 do Alicerce         | `adr/0016`        |
+| Lease de tarefa de 30 s a 120 s               | "nenhum job passa de 60 s" (Herz) | `adr/0008`        |
 
 A última revoga por escrito uma regra do Herz: geração de imagem passa de 60 s
 rotineiramente, e com lease de 60 s um segundo consumidor assume um job em voo e
@@ -51,22 +52,24 @@ traduza, não renomeie, não "arrume" nada lá dentro — corrija no `alicerce`.
 
 ## 1. O que ler, e só o que ler
 
-| Vou mexer em…                           | Leia antes                                                |
-| --------------------------------------- | --------------------------------------------------------- |
-| qualquer coisa                          | `.ai/NUCLEO.md`                                           |
-| banco, migration, índice                | `docs/ESQUEMA.md`, a seção da tabela                      |
-| dinheiro, teto, ledger, extrato         | `docs/ESQUEMA.md` §07 e §12 · `PLANO.md` §5               |
-| cofre, chave, cifra, rewrap             | `PLANO.md` §8 · `docs/ESQUEMA.md` §03                     |
-| adaptador de provedor, retry, webhook   | `docs/PROVEDORES.md`, a seção do provedor · `PLANO.md` §6 |
-| fila, slot, worker, lease               | `docs/ESQUEMA.md` §10 e §11 · `PLANO.md` §6               |
-| preço, catálogo, ranking                | `PLANO.md` §10 · `docs/ESQUEMA.md` §06                    |
-| frontend, celular, SSE                  | `PLANO.md` §9                                             |
-| `verificar`, fronteiras, hooks, segredo | `ferramental/README.md`                                   |
-| estado do trabalho, retomada de sessão  | `ferramental/contexto/README.md`                          |
-| escopo — "isso já era para existir?"    | `PLANO.md` §11                                            |
-| decisão que diverge do plano            | `adr/`                                                    |
+| Vou mexer em…                           | Leia antes                                                 |
+| --------------------------------------- | ---------------------------------------------------------- |
+| qualquer coisa                          | `.ai/NUCLEO.md`                                            |
+| banco, migration, índice                | `docs/ESQUEMA.md`, a seção da tabela                       |
+| dinheiro, teto, ledger, extrato         | `docs/ESQUEMA.md` §07 e §12 · `PLANO.md` §5                |
+| cofre, chave, cifra, rewrap             | `PLANO.md` §8 · `docs/ESQUEMA.md` §03                      |
+| adaptador de provedor, retry, webhook   | `docs/PROVEDORES.md`, a seção do provedor · `PLANO.md` §6  |
+| fila, slot, worker, lease               | `docs/ESQUEMA.md` §10 e §11 · `PLANO.md` §6                |
+| preço, catálogo, ranking                | `adr/0015` · `packages/catalog/README.md` · `PLANO.md` §10 |
+| a página pública, a leitura diária      | `adr/0017` · `CONTRIBUTING.md`, "The price page"           |
+| texto da tela, idioma                   | `adr/0016`                                                 |
+| frontend, celular, SSE                  | `PLANO.md` §9                                              |
+| `verificar`, fronteiras, hooks, segredo | `ferramental/README.md`                                    |
+| estado do trabalho, retomada de sessão  | `ferramental/contexto/README.md`                           |
+| escopo — "isso já era para existir?"    | `PLANO.md` §11                                             |
+| decisão que diverge do plano            | `adr/`                                                     |
 
-**Leia a seção citada, não o arquivo inteiro.** `docs/PROVEDORES.md` tem 568
+**Leia a seção citada, não o arquivo inteiro.** `docs/PROVEDORES.md` tem 600
 linhas e treze provedores; carregá-lo inteiro para escrever o adaptador da fal
 gasta o contexto de que a própria tarefa vai precisar mais adiante.
 
@@ -87,10 +90,10 @@ silêncio, que é por que estão escritas.
    `config.headers`; um `console.error(err)` numa branch rara publica a chave
    paga do usuário no log. Cliente HTTP é `fetch`/undici.
 4. **Nenhuma rota revela chave, nem mascarada, nem com botão "mostrar".** A UI
-   mostra `ultimos4` e `verificada_em`. Rota de leitura de segredo é o que um bug
+   mostra os quatro últimos caracteres e a data da verificação. Rota de leitura de segredo é o que um bug
    de autorização transforma em vazamento em massa.
 5. **Toda mutação carrega `commandId`** — UUID v7 gerado **pelo cliente**, com
-   `INSERT` em `comando_processado` na primeira linha da transação. Violou a PK,
+   `INSERT` em `processed_commands` na primeira linha da transação. Violou a PK,
    já aconteceu: devolve o resultado guardado, não repete a cobrança.
 6. **Teto é UPDATE condicional, nunca checagem prévia.** A condição da regra é a
    condição da escrita; zero linhas afetadas = teto estourado. Conferir antes e
@@ -101,7 +104,8 @@ silêncio, que é por que estão escritas.
    `dominio-puro` do Herz passou meses dando "no dependency violations found"
    **com React dentro do domínio**. Porta que nunca disparou pode estar quebrada.
 8. **Número sem fonte é "não verificado", nunca fato.** Todo preço carrega
-   `fonte`, `coletado_em` e `metodo`; acima de 30 dias sai do ranking sozinho.
+   `source`, `collectedAt` e `method`; acima de 30 dias sai do ranking sozinho, e
+   o que o coletor não entendeu inteiro fica sem preço, com o motivo (`adr/0015`).
    Catálogo que apodrece continua funcionando enquanto **mente** — o pior modo de
    falha que este produto tem.
 9. **O destino de toda chamada de saída é lista fechada em código.** Não existe
@@ -111,7 +115,8 @@ silêncio, que é por que estão escritas.
     em 10 minutos, a da Replicate em 1 hora, e o registro some junto.
 11. **Idioma: código, API, commits, issues e documentação em inglês.** Português
     só em `PLANO.md`, `docs/ESQUEMA.md`, `docs/PROVEDORES.md`, `README.pt-BR.md`,
-    `.ai/` e `ferramental/` (vendorizado).
+    `.ai/` e `ferramental/` (vendorizado). As tabelas do `docs/ESQUEMA.md` têm nome
+    em inglês no banco: `adr/0001`.
 12. **Nome que a ferramenta não reconhece desliga a ferramenta em silêncio.**
     `usarComando` fez a regra `rules-of-hooks` do oxlint não pegar nada em 24
     arquivos do Herz, porque ela identifica hook **pelo prefixo `use`**. Antes de
@@ -132,11 +137,11 @@ nasce com comentário dizendo por que existe e o que a removeria.
 - **🔴 bloqueia código** — pergunta aberta. Enquanto não decidida, o código que
   depende dela não se escreve.
 
-**Tratar 🧪 como ✅ é o erro que a marcação existe para evitar.** Hoje quase toda
-a arquitetura do Prumo é 🧪: ela herda o raciocínio do Herz, e o backend do Herz
-não existe — nenhum `package.json` de lá declara Fastify ou Kysely, não há
-`apps/api`, não há uma migration. Tudo que descreve comportamento sob
-concorrência, latência ou volume é 🧪 até rodar aqui.
+**Tratar 🧪 como ✅ é o erro que a marcação existe para evitar.** Está provado o
+que tem teste: o índice, o cofre, o isolamento entre contas e a corrida pelo
+último centavo do teto. O estúdio inteiro é 🧪: ele herda o raciocínio do Herz, e
+o backend do Herz não existe. Tudo que descreve comportamento sob concorrência,
+latência ou volume é 🧪 até rodar aqui.
 
 Na dúvida, escreva "decidido em `PLANO.md` §N, não medido". É uma frase a mais e
 evita que a próxima sessão construa em cima de uma suposição achando que é chão.
@@ -175,8 +180,8 @@ node ferramental/verificar/verificar.mjs
 node ferramental/contexto/ai.mjs orcamento
 ```
 
-Mexeu em `.ai/politica.md`? Rode `node .ai/gerar.mjs` e comite as quatro saídas
-no mesmo commit. `CLAUDE.md`, `AGENTS.md` e `.cursor/rules/prumo.mdc` são
+Mexeu em `.ai/politica.md`? Rode `node .ai/gerar.mjs` e comite a fonte e as três
+saídas no mesmo commit. `CLAUDE.md`, `AGENTS.md` e `.cursor/rules/prumo.mdc` são
 gerados: editar um deles à mão é trabalho que o próximo `gerar` apaga.
 
 Relate o que de fato aconteceu. Teste que falhou é teste que falhou, e passo que

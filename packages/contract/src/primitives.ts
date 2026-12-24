@@ -150,23 +150,100 @@ export type Verification = z.infer<typeof verification>
 export const providerSecret = z.string().trim().min(8).max(4096)
 
 /**
+ * Why a model has no cost beside it.
+ *
+ * "Not published" is a statement about the provider. It is one of six, and the rarest.
+ */
+export const noCostReason = z.enum([
+  'not_published',
+  /** Published in words or units that do not turn into the cost of one image. */
+  'published_not_parsed',
+  'billed_per_token',
+  /** Seconds of GPU time: the cost depends on how long a run takes. */
+  'billed_by_time',
+  /** Published, and something about it contradicts it or is missing. */
+  'not_verified',
+  /** There is a price list, and it stops below the size asked for. */
+  'size_not_offered',
+])
+
+export type NoCostReason = z.infer<typeof noCostReason>
+
+/**
+ * A price as the provider states it, before any size is applied.
+ *
+ * With it a client can work the cost out again for another size, step count or volume
+ * without asking again: `@prumo/catalog` has the arithmetic, and `catalog.json` uses the
+ * same shape. Every amount is in nano-USD.
+ */
+export const priceFormula = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('linear_in_megapixels_and_steps'),
+    baseNano: nanoUsd,
+    referenceSteps: z.number(),
+  }),
+  z.object({
+    kind: z.literal('first_megapixel_then_rest'),
+    firstNano: nanoUsd,
+    perExtraMegapixelNano: nanoUsd,
+    roundedUp: z.boolean().optional(),
+  }),
+  z.object({ kind: z.literal('started_megapixels'), perMegapixelNano: nanoUsd }),
+  z.object({
+    kind: z.literal('by_size'),
+    tiers: z
+      .array(
+        z.object({
+          upToPixels: z.number().nullable(),
+          fromPixels: z.number().optional(),
+          nano: nanoUsd,
+        }),
+      )
+      .readonly(),
+  }),
+  z.object({
+    kind: z.literal('multiplied_above_resolution'),
+    baseNano: nanoUsd,
+    abovePixels: z.number(),
+    multiplier: z.number(),
+  }),
+])
+
+export const statedPrice = z.object({
+  basis: z.enum([
+    'per_image',
+    'per_megapixel',
+    'per_step',
+    'per_second',
+    'per_output_token',
+    'formula',
+  ]),
+  unitNano: nanoUsd,
+  formula: priceFormula.optional(),
+  tokensPerImage: z.number().optional(),
+  mode: z.string().optional(),
+  inputImageNano: nanoUsd.optional(),
+})
+
+/**
  * One row of the price index.
  *
  * `costNanoUsd` is null when the price cannot honestly be compared — a
  * per-second video rate, or a per-token price with no tokens-per-image figure
- * recorded. `explanation` always says which, because a blank cell in a price
- * table is read as "free" or as a bug.
+ * recorded. `noCostReason` and `explanation` always say which, because a blank cell in
+ * a price table is read as "free" or as a bug.
  */
 export const indexEntry = z.object({
+  /** `provider:endpoint`. */
   modelId: z.string(),
+  endpoint: z.string(),
   /**
-   * Identidade do modelo atravessando provedores.
+   * The same model across providers.
    *
-   * `FLUX.1 [schnell]` no fal e `black-forest-labs/FLUX-1-schnell` na DeepInfra
-   * sao os mesmos pesos, e sem esta chave a tela nao consegue mostrar a unica
-   * coisa que o produto existe para mostrar: o mesmo modelo custando precos
-   * diferentes. `matchedBy: 'unresolved'` e resposta legitima — o modelo fica com
-   * a linha dele, que nunca esta errado.
+   * `FLUX.1 [schnell]` at fal and `black-forest-labs/FLUX-1-schnell` at DeepInfra are the
+   * same weights, and without this key no screen can show the one thing this index is for:
+   * one model at two prices. `matchedBy: 'unresolved'` is a good answer too. The model
+   * then keeps a row of its own, which is never wrong.
    */
   modelKey: z.string(),
   modelLabel: z.string(),
@@ -178,15 +255,39 @@ export const indexEntry = z.object({
   family: z.string().nullable(),
   tasks: z.array(z.string()),
   watermark: z.enum(['synthid', 'none', 'unknown']),
+  license: z.string().nullable(),
+  /** What the cost below was worked out from. Null exactly when nothing was read. */
+  price: statedPrice.nullable(),
   costNanoUsd: nanoUsd.nullable(),
   explanation: z.string(),
   basis: z.string().nullable(),
   source: z.string().nullable(),
   collectedAt: timestamp.nullable(),
   method: z.string().nullable(),
+  /** The first reading that found this same price. */
+  priceSince: timestamp.nullable(),
+  /** The day the provider says it stops serving this route. */
+  retiresAt: timestamp.nullable(),
   /** Above thirty days old a price leaves the ranking instead of aging into a lie. */
   fresh: z.boolean(),
   note: z.string().nullable(),
+  /** Set exactly when `costNanoUsd` is null. */
+  noCostReason: noCostReason.nullable(),
+  /**
+   * What the cost rests on besides the size. A price per image often is not one number:
+   * it depends on how many steps ran, on the quality mode, and on whether the route is
+   * paid for the picture you send. Set exactly when `costNanoUsd` is not null.
+   */
+  assumes: z
+    .object({
+      /** Billed steps. Null when the provider does not bill by step. */
+      steps: z.number().int().nullable(),
+      /** The provider's own name for its cheapest mode, which is the one shown. */
+      mode: z.string().nullable(),
+      /** One input picture of one megapixel is included. */
+      inputImage: z.boolean(),
+    })
+    .nullable(),
 })
 
 export type IndexEntry = z.infer<typeof indexEntry>

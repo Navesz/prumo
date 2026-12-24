@@ -1,4 +1,5 @@
 import { implement } from '@orpc/server'
+import { modelId, priceToJson, UNREAD_PROVIDERS } from '@prumo/catalog'
 import { contract, type PublicUser } from '@prumo/contract'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { Auth } from '../app/auth.js'
@@ -14,7 +15,8 @@ import type {
   VerifyOutcome,
 } from '../app/ports.js'
 import { assertNonNegative, formatNano, parseNano } from '../domain/money.js'
-import { latestMigrationName } from '../db/migrate.js'
+import type { AttemptCounter } from './auth-attempts.js'
+import type { PublicAddress } from './public-address.js'
 import { clearSessionCookie, readSessionToken, setSessionCookie } from './session-cookie.js'
 
 export interface RouterContext {
@@ -24,9 +26,9 @@ export interface RouterContext {
   readonly budgets: Budgets
   readonly credentials: Credentials
   readonly catalog: Catalog
-  readonly role: 'api' | 'worker' | 'tudo'
-  readonly secureCookies: boolean
-  readonly checkDatabase: () => Promise<boolean>
+  readonly address: PublicAddress
+  readonly signInAttempts: AttemptCounter
+  readonly registerAttempts: AttemptCounter
   readonly hashClientHint: (value: string) => Buffer
 }
 
@@ -75,20 +77,6 @@ const authenticated = os.$context<RouterContext>().middleware(async ({ context, 
   return next({ context: { ...context, user } })
 })
 
-// --- health -------------------------------------------------------------------
-
-const live = os.health.live.handler(() => ({ status: 'ok' as const }))
-
-const ready = os.health.ready.handler(async ({ context }) => {
-  const database = await context.checkDatabase()
-  return {
-    status: database ? ('ok' as const) : ('degraded' as const),
-    database,
-    migration: latestMigrationName(),
-    role: context.role,
-  }
-})
-
 // --- the price index, open to anybody ------------------------------------------
 
 /**
@@ -103,48 +91,69 @@ const catalogIndex = os.catalog.index.handler(async ({ input, context }) => {
   })
 
   return {
-    target: { width: input.width, height: input.height, steps: input.steps },
+    target: { width: input.width, height: input.height, steps: input.steps ?? null },
     entries: entries.map((entry) => ({
-      modelId: entry.modelId,
-      modelKey: entry.modelKey,
-      modelLabel: entry.modelLabel,
-      maker: entry.maker,
-      matchedBy: entry.matchedBy,
+      modelId: modelId(entry),
+      endpoint: entry.endpoint,
+      modelKey: entry.identity.key,
+      modelLabel: entry.identity.label,
+      maker: entry.identity.maker,
+      matchedBy: entry.identity.matchedBy,
       provider: entry.provider,
       providerName: entry.providerName,
       name: entry.name,
       family: entry.family,
       tasks: [...entry.tasks],
       watermark: entry.watermark,
-      costNanoUsd: entry.costNano === null ? null : formatNano(entry.costNano),
-      explanation: entry.explanation,
-      basis: entry.basis,
+      license: entry.license,
+      price: entry.price && priceToJson(entry.price),
+      costNanoUsd: entry.cost.comparable ? formatNano(entry.cost.nano) : null,
+      explanation: entry.cost.comparable ? entry.cost.explanation : entry.cost.reason,
+      basis: entry.price?.basis ?? null,
       source: entry.source,
-      collectedAt: entry.collectedAt ? entry.collectedAt.toISOString() : null,
+      collectedAt: entry.collectedAt.toISOString(),
       method: entry.method,
+      priceSince: entry.priceSince?.toISOString() ?? null,
+      retiresAt: entry.retiresAt?.toISOString() ?? null,
       fresh: entry.fresh,
       note: entry.note,
+      noCostReason: entry.cost.comparable ? null : entry.cost.code,
+      assumes: entry.cost.comparable ? entry.cost.assumes : null,
     })),
     // Named rather than hidden. A list that shows only what is easy to collect
     // reads as "these are all the prices there are".
-    providersWithoutMachineReadablePrices: [
-      'replicate',
-      'runware',
-      'bfl',
-      'openai',
-      'google',
-      'kie',
-      'wavespeed',
-      'together',
-      'novita',
-      'segmind',
-    ],
+    providersWithoutMachineReadablePrices: UNREAD_PROVIDERS.map((provider) => provider.id),
   }
 })
 
 // --- auth ---------------------------------------------------------------------
 
+/**
+ * What stands in front of every route that takes a password, before the password is
+ * looked at. Checking one costs about 128 MB and a tenth of a second on purpose, so
+ * whoever gets that far has to be somebody we are willing to spend it on.
+ */
+async function admit(
+  email: string,
+  attempts: AttemptCounter,
+  context: RouterContext,
+  errors: {
+    HTTPS_REQUIRED: () => Error
+    TOO_MANY_ATTEMPTS: (options: { data: { retryAfterSeconds: number } }) => Error
+  },
+): Promise<void> {
+  if (context.address.refusesSignInAt(context.request.hostname)) throw errors.HTTPS_REQUIRED()
+
+  const retryAfterSeconds = await attempts.take(context.request, email)
+  if (retryAfterSeconds === null) return
+
+  context.reply.header('retry-after', retryAfterSeconds)
+  throw errors.TOO_MANY_ATTEMPTS({ data: { retryAfterSeconds } })
+}
+
 const register = os.auth.register.handler(async ({ input, context, errors }) => {
+  await admit(input.email, context.registerAttempts, context, errors)
+
   const hints = clientHints(context)
 
   try {
@@ -159,7 +168,7 @@ const register = os.auth.register.handler(async ({ input, context, errors }) => 
     })
 
     setSessionCookie(context.reply, result.sessionToken, result.expiresAt, {
-      secure: context.secureCookies,
+      secure: context.address.https,
     })
 
     return { user: toPublicUser(result.user) }
@@ -175,6 +184,8 @@ const register = os.auth.register.handler(async ({ input, context, errors }) => 
 })
 
 const signIn = os.auth.signIn.handler(async ({ input, context, errors }) => {
+  await admit(input.email, context.signInAttempts, context, errors)
+
   const hints = clientHints(context)
 
   try {
@@ -184,9 +195,10 @@ const signIn = os.auth.signIn.handler(async ({ input, context, errors }) => {
       ipHash: hints.ipHash,
       uaHash: hints.uaHash,
     })
+    await context.signInAttempts.giveBack(context.request)
 
     setSessionCookie(context.reply, result.sessionToken, result.expiresAt, {
-      secure: context.secureCookies,
+      secure: context.address.https,
     })
 
     return { user: toPublicUser(result.user) }
@@ -200,13 +212,14 @@ const signIn = os.auth.signIn.handler(async ({ input, context, errors }) => {
 
 const signOut = os.auth.signOut.handler(async ({ context }) => {
   await context.auth.signOut(readSessionToken(context.request))
-  clearSessionCookie(context.reply, { secure: context.secureCookies })
+  clearSessionCookie(context.reply, { secure: context.address.https })
   return { signedOut: true as const }
 })
 
 const me = os.auth.me.use(authenticated).handler(async ({ context }) => ({
   user: context.user ? toPublicUser(context.user) : null,
   registrationOpen: await context.auth.registrationOpen(),
+  httpsRequired: context.address.refusesSignInAt(context.request.hostname),
 }))
 
 // --- budgets ------------------------------------------------------------------
@@ -359,7 +372,6 @@ const revokeCredential = os.credential.revoke
   })
 
 export const router = os.router({
-  health: { live, ready },
   catalog: { index: catalogIndex },
   auth: { register, signIn, signOut, me },
   budget: { list: listBudgets, setCap },

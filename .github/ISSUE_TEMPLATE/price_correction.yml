@@ -10,8 +10,8 @@ body:
         provider that is not the cheapest, prints a confident number on the
         confirmation screen, and makes the ledger report a spend that never
         happened — with nothing red anywhere. That is the worst failure mode
-        this project has, which is why every row in the `preco` table carries
-        `fonte`, `coletado_em` and `metodo`, and why a row older than 30 days
+        this project has, which is why every row of `catalog.json` carries
+        `source`, `collectedAt` and `method`, and why a row older than 30 days
         drops out of the ranking on its own.
 
         **A correction without a source URL cannot be merged.** Not because of
@@ -37,6 +37,7 @@ body:
         - Together
         - Novita
         - DeepInfra
+        - OpenRouter
         - Segmind
         - Other (name it below)
     validations:
@@ -54,8 +55,8 @@ body:
     attributes:
       label: What Prumo shows today
       description: >-
-        The value and its unit as displayed, plus the catalog row id or file
-        path if you have it. Write "missing" if the model has no price at all.
+        The value and its unit as displayed, plus the `id` of the row in
+        `catalog.json` if you have it. Write "missing" if the model has no price at all.
       placeholder: 'US$ 0.03 per image'
     validations:
       required: true
@@ -120,7 +121,7 @@ body:
     attributes:
       label: Date you read that page (YYYY-MM-DD)
       description: >-
-        Becomes `coletado_em`. Providers change prices without changelogs, and
+        Becomes `collectedAt`. Providers change prices without changelogs, and
         this is the field that makes a stale row leave the ranking by itself.
       placeholder: '2026-08-24'
     validations:
@@ -130,7 +131,7 @@ body:
     attributes:
       label: How you obtained the number
       description: >-
-        Becomes `metodo`. A settled cost returned by the provider after a real
+        Becomes `method`. A settled cost returned by the provider after a real
         generation outranks any pricing page — the receipt corrects the catalog,
         not the other way around.
       options:

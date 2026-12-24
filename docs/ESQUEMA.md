@@ -1,7 +1,12 @@
 # Esquema do banco — Prumo
 
-> Decidido em 24/08/2026. **Nenhuma migration escrita ainda** — este documento é a
-> fonte da primeira. PostgreSQL 17. Dinheiro em nano-USD inteiro (bigint, 1 = 1e-9 USD).
+> Decidido em 24/08/2026. PostgreSQL 17. Dinheiro em nano-USD inteiro (bigint, 1 = 1e-9 USD).
+>
+> **Nove das 21 existem** nas migrations, em 24/12/2026, com nome em inglês: `users` (01),
+> `sessions` (02), `provider_credential` (03), `provider` (04), `model` (05), `price` (06),
+> `budgets` (07), `processed_commands` (15) e `credential_event` (17). Onde a migration e este
+> documento discordam, vale a migration. As outras doze são desenho, e o nome em inglês das
+> principais está no [ADR 0001](../adr/0001-english-as-repository-language.md).
 >
 > Toda linha marcada 🧪: decidida, não medida.
 
@@ -61,11 +66,13 @@
 
 ## 06 · `preco`
 
-**Colunas.** id bigserial pk · modelo_id fk · vigente_de timestamptz not null · vigente_ate timestamptz null · base enum('por_imagem','por_megapixel','por_passo','por_segundo','por_token_saida','formula') · formula jsonb (união DISCRIMINADA com parâmetros numéricos — nunca expressão interpretada) · valor_nano_usd bigint · moeda char(3) CHECK='USD' · fonte text (URL) not null · coletado_em timestamptz not null · metodo enum('doc','medido','estimado') not null
+**Colunas.** id bigserial pk · modelo_id fk · vigente_de timestamptz not null · vigente_ate timestamptz null · base enum('por_imagem','por_megapixel','por_passo','por_segundo','por_token_saida','formula') · formula jsonb (união DISCRIMINADA com parâmetros numéricos — nunca expressão interpretada) · valor_nano_usd bigint · moeda char(3) CHECK='USD' · fonte text (URL) not null · coletado_em timestamptz not null · metodo enum('doc','medido','estimado') not null · modo text null (o modo mais barato, com o nome que o provedor dá, quando o preço depende de um) · imagem_entrada_nano bigint null CHECK >=0 (quanto soma uma imagem de entrada de 1 megapixel)
 
 **Índices.** unique(modelo_id, vigente_de) · (modelo_id) where vigente_ate is null · (coletado_em) para o painel de frescor
 
 **Por quê.** Append-only: a linha nunca é editada, só encerrada com vigente_ate. PREÇO É FÓRMULA, NÃO FLOAT — DeepInfra cobra '$0.009 × (w/1024) × (h/1024) × (iters/25)', Together cobra FLUX1.1[pro] por MEGAPIXEL e schnell por imagem, BFL cobra o primeiro MP e soma os seguintes. QUEBRA QUANDO VIOLADO: um catálogo de 'USD por imagem' calcula errado em pelo menos cinco provedores, e o roteador escolhe a rota errada — o produto nº3 passa a mentir com confiança. fonte+coletado_em+metodo é a Regra de Ouro do Alicerce virada coluna: preço sem fonte é NÃO VERIFICADO e não pode ser oferecido como 'a rota mais barata'; acima de 30 dias sai do ranking automático e a tela mostra o carimbo. NADA de eval: a fórmula é um tipo fechado avaliado por função pura em dominio/.
+
+**Quando não há preço.** O motivo mora no modelo, não aqui: `sem_preco_motivo` enum('not_published','published_not_parsed','billed_per_token','billed_by_time','not_verified'), `sem_preco_detalhe` e `sem_preco_fonte`, a página que foi lida. Os três são null quando há preço vigente. Uma coleta que não acha mais o preço ENCERRA o que estava aberto; deixá-lo aberto mostraria por mais trinta dias um número que o provedor já tirou. Migration `20261224_0007_price_reasons` (ADR 0015).
 
 ---
 

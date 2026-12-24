@@ -1,61 +1,51 @@
 # Third-party software, data, and services
 
-This is the dependency and provenance policy of Prumo, not legal advice. When a
-lockfile exists it is the authoritative inventory of resolved packages; this
+This is the dependency and provenance policy of Prumo, not legal advice.
+`package-lock.json` is the authoritative inventory of resolved packages; this
 document records the decisions and boundaries a lockfile cannot express — which
 layer may import what, what is forbidden and why, and where the price data
 came from.
 
-**State, so the table is not read as a claim:** as of 2026-08-24 this repository
-has no `package.json` and no product code. M0 (foundation and gate) and M1
-(empty vertical skeleton) are under construction. Almost everything below is
-therefore _Planned_, meaning decided in [PLANO.md](PLANO.md) and not yet
-installed.
+Status values used here, checked against the four `package.json` files on 2026-12-24:
 
-Status values used here:
+| Status     | Means                                                             |
+| ---------- | ----------------------------------------------------------------- |
+| Installed  | In a `package.json`, a compose file or the tree today             |
+| Planned    | Decided in [PLANO.md](PLANO.md) for the studio, and not installed |
+| Not needed | Considered. It comes in only when a measured need says so         |
+| Reference  | Read and learned from; not a dependency                           |
+| Prohibited | Must not appear in any manifest, at any depth we control          |
 
-| Status              | Means                                                    |
-| ------------------- | -------------------------------------------------------- |
-| Installed           | Present in the repository today                          |
-| Planned             | Decided in `PLANO.md`, not yet installed                 |
-| Evaluated candidate | Considered, admitted only against a measured need        |
-| Reference           | Read and learned from; not a dependency                  |
-| Prohibited          | Must not appear in any manifest, at any depth we control |
+## What runs, what builds, and what is planned
 
-## Current and planned technology
-
-| Project                                              | Status              | Role and boundary                                                                                                                                                                                                                                                                                          |
-| ---------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ferramental/` (vendored from `Navesz/alicerce`)     | Installed           | Verification gate, layer-boundary presets, secret scanner, link checker, git hooks. Vendored copy — see the dedicated section below.                                                                                                                                                                       |
-| Node.js 24 LTS                                       | Planned             | The single runtime. One binary serves HTTP, worker and SSE, selected by `PRUMO_PAPEL` (`api`, `worker`, `tudo`). No second language in the server path.                                                                                                                                                    |
-| TypeScript ~6, `strict` + `noUncheckedIndexedAccess` | Planned             | Compile-time contract only. Money is `bigint` nano-USD; a type that lets a price become `number` has failed at its one job.                                                                                                                                                                                |
-| Fastify 5, `@fastify/static`                         | Planned             | HTTP server, and it also serves the Vite build so the SPA has a single origin. Route handlers hold no business rule; they call `app/`.                                                                                                                                                                     |
-| ts-rest 3.52 + Zod 3.25                              | Planned             | One contract typing both ends, response validation **on**. OpenAPI is generated from the contract, never hand-written beside it. Zod is allowed in `dominio/` by name; it is the single exception in an otherwise total denylist.                                                                          |
-| Kysely 0.28 + `pg` 8.13                              | Planned             | The only way to reach Postgres. One pool, one transaction API. `dominio/` never sees it.                                                                                                                                                                                                                   |
-| PostgreSQL 17 (PostgreSQL License)                   | Planned             | Database, queue and pub/sub at once: `FOR UPDATE SKIP LOCKED`, `LISTEN/NOTIFY`, RLS, JSONB, partial indexes. Extensions limited to `pgcrypto` (only `gen_random_uuid`) and `citext`. The spend ceiling is enforced by a conditional `UPDATE` here, not by application code.                                |
-| `postgres:17-alpine`, Docker, Docker Compose         | Planned             | Two services, two volumes, three commands to boot. The compose file is the deployment contract; anything not in it does not exist in production.                                                                                                                                                           |
-| React 19.2                                           | Planned             | Web interface. It never reaches `dominio/` or the database types directly — only through the ts-rest client.                                                                                                                                                                                               |
-| Vite 8                                               | Planned             | Frontend build. Real code splitting is a requirement, not a nicety: only `/gerar` in the initial bundle.                                                                                                                                                                                                   |
-| TanStack Router + TanStack Query                     | Planned             | Routing and server-state cache. URL is state — the lightbox lives in the URL with `resetScroll:false`.                                                                                                                                                                                                     |
-| Tailwind 4                                           | Planned             | Styling. The zinc base with pulled-in extremes comes from Herz `index.css`, because pure black makes a photo look cut out of the grid.                                                                                                                                                                     |
-| shadcn/ui over `@base-ui/react`                      | Planned             | Components are **copied into** the repository, not imported: once copied they are project code under Apache-2.0 and are reviewed as such. Base UI (MIT) supplies behaviour and accessibility, including the Drawer the mobile layout depends on.                                                           |
-| Vitest                                               | Planned             | Unit and integration tests. The ledger reconciliation is a test assertion, not a dashboard.                                                                                                                                                                                                                |
-| Playwright                                           | Planned             | Browser end-to-end. It is the only thing that can prove SSE survives a real proxy, which is currently unproven.                                                                                                                                                                                            |
-| oxlint                                               | Planned             | Lint. Naming matters to it: a hook named outside the `use` prefix silently disables `rules-of-hooks`, which is exactly how 24 files in Herz went unchecked.                                                                                                                                                |
-| dependency-cruiser                                   | Planned             | Layer boundaries as an enforced gate: `provedores/` may not import `db/` or `dominio/`; `dominio/` and `app/` may not import an HTTP client, S3, or `fs`. That last rule is what mechanically enforces "no external I/O inside a transaction". Every rule ships with a planted violation proving it fails. |
-| `sharp`                                              | Planned             | Thumbnails and variants, inside a `piscina` worker pool with `sharp.cache(false)`. Apache-2.0 itself, but it links libvips (LGPL-3.0) and ships prebuilt binaries: packaging and notice obligations get reviewed per platform before release.                                                              |
-| `piscina`                                            | Planned             | `worker_threads` pool so image processing cannot block the event loop that is also serving SSE.                                                                                                                                                                                                            |
-| `thumbhash`                                          | Planned             | 28-byte placeholder per image. Without it the gallery jumps as thumbnails load.                                                                                                                                                                                                                            |
-| `node:crypto` (standard library)                     | Planned             | The key vault: AES-256-GCM envelope, DEK per credential, KEK from `PRUMO_KEK`. Zero dependencies **on purpose** — a supply-chain compromise in a crypto helper is a compromise of every user's paid key.                                                                                                   |
-| `fetch` / undici (standard library)                  | Planned             | The only HTTP client for outbound provider calls. Destination URLs are a closed list in code; there is no `base_url` column, because a URL from editable data is a credential-exfiltration route.                                                                                                          |
-| `aws4fetch`                                          | Evaluated candidate | ~5 KB SigV4 signer for the optional `s3` blob driver. The default driver is local disk; S3 is admitted when someone actually needs it, not before.                                                                                                                                                         |
-| Caddy                                                | Evaluated candidate | Optional compose profile for TLS. Adding it must not become a requirement for `docker compose up`.                                                                                                                                                                                                         |
-| Redis                                                | Evaluated candidate | Rejected for M0–M9. The queue is a Postgres table with `FOR UPDATE SKIP LOCKED` and a lease; a second datastore would add a second source of truth about money in flight.                                                                                                                                  |
-| Contributor Covenant 2.1                             | Planned             | `CODE_OF_CONDUCT.md` will be a modified adaptation under CC BY 4.0; the attribution and per-file license notice must be preserved.                                                                                                                                                                         |
-| `axios`                                              | **Prohibited**      | See below.                                                                                                                                                                                                                                                                                                 |
-| `Navesz/alicerce` (private)                          | Reference           | Origin of `ferramental/` and of the invariants it enforces. The public repository must never depend on it at build or run time.                                                                                                                                                                            |
-| Herz (private, same owner)                           | Reference           | Source of the reasoning, the gate, and five frontend files (~422 lines) reused almost literally. Its backend does not exist — no Fastify, no Kysely, no migration — so nothing here may be described as "the stack the owner already runs".                                                                |
-| OpenKartLine (`Navesz/openkartline`, Apache-2.0)     | Reference           | Source of the community scaffolding shape: license split, `CITATION.cff`, `THIRD_PARTY.md`, governance and security documents. Same owner; reused as a model, not vendored.                                                                                                                                |
+| Project                                                              | Licence         | Status         | Role and boundary                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------- | --------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js 24 LTS                                                       | MIT             | Installed      | The only runtime. `node:crypto` is the whole key vault, on purpose: a compromised crypto package would be a compromise of every user's paid key. `fetch` is the only HTTP client                                                               |
+| Fastify 5, with its static, cookie, helmet and rate-limit plugins    | MIT             | Installed      | The HTTP server. It also serves the built page, so there is one origin. Handlers hold no business rule; they call `app/`                                                                                                                       |
+| oRPC 1 + Zod 4                                                       | MIT             | Installed      | One contract types both ends, and every answer is validated against it. It replaced ts-rest ([ADR 0011](adr/0011-orpc-instead-of-ts-rest.md)). Neither may enter `domain/`                                                                     |
+| Kysely + `pg`                                                        | MIT             | Installed      | The only way to reach Postgres. `domain/` and `app/` never see them                                                                                                                                                                            |
+| pino                                                                 | MIT             | Installed      | The log. Every header and field a key travels in is redacted                                                                                                                                                                                   |
+| PostgreSQL 17, as `postgres:17-alpine`                               | PostgreSQL      | Installed      | The database, and the place that refuses to go over a spending cap. The only extension in use is `citext`                                                                                                                                      |
+| Docker Compose                                                       | Apache-2.0      | Installed      | Two services, two volumes. The compose file is the deployment contract                                                                                                                                                                         |
+| React 19, TanStack Query 5                                           | MIT             | Installed      | The page. The public price pages may not import the API client, the contract or TanStack Query                                                                                                                                                 |
+| Tailwind 4, `tw-animate-css`, `clsx`, `tailwind-merge`               | MIT             | Installed      | Styling                                                                                                                                                                                                                                        |
+| `class-variance-authority`                                           | Apache-2.0      | Installed      | Variants of the shadcn/ui components                                                                                                                                                                                                           |
+| shadcn/ui over `@base-ui/react`                                      | MIT             | Installed      | Components **copied into** the repository and reviewed as project code; notice below. `shadcn` is a command line tool: run it with `npx`, never list it as a dependency. No screen imports the components today; they are there for the studio |
+| lucide-react                                                         | ISC             | Installed      | Icons                                                                                                                                                                                                                                          |
+| IBM Plex Sans and IBM Plex Mono, through Fontsource                  | OFL-1.1         | Installed      | The two typefaces. The font files are served with the page                                                                                                                                                                                     |
+| TypeScript 6, Vite 8, Vitest 4, oxlint, Prettier, dependency-cruiser | Apache-2.0, MIT | Installed      | Build and checks. None of it runs in the server                                                                                                                                                                                                |
+| `ferramental/`, vendored from `Navesz/alicerce`                      | Apache-2.0      | Installed      | Verification gate, secret scan, link check, git hooks. See its own section below                                                                                                                                                               |
+| Contributor Covenant 2.1                                             | CC BY 4.0       | Installed      | `CODE_OF_CONDUCT.md` is an adaptation, with the attribution kept in the file                                                                                                                                                                   |
+| `sharp`, inside a `piscina` worker pool                              | Apache-2.0, MIT | Planned        | Thumbnails. `sharp` links libvips (LGPL-3.0) and ships prebuilt binaries, so its notices get reviewed per platform before a release                                                                                                            |
+| `thumbhash`                                                          | MIT             | Planned        | A 28-byte placeholder per image, so the gallery does not jump while it loads                                                                                                                                                                   |
+| TanStack Router                                                      | MIT             | Planned        | Routing for the studio. The price pages keep their state in the address without it                                                                                                                                                             |
+| `aws4fetch`                                                          | MIT             | Not needed     | A small signer for an optional S3 driver. Local disk is the default                                                                                                                                                                            |
+| Caddy                                                                | Apache-2.0      | Not needed     | An optional compose profile for TLS. It must not become a requirement of `docker compose up`                                                                                                                                                   |
+| Redis                                                                | —               | Not needed     | The queue will be a Postgres table. A second datastore would be a second source of truth about money in flight                                                                                                                                 |
+| `axios`                                                              | MIT             | **Prohibited** | See below                                                                                                                                                                                                                                      |
+| `Navesz/alicerce` (private)                                          | —               | Reference      | Origin of `ferramental/`. This repository must never depend on it at build or run time                                                                                                                                                         |
+| Herz (private, same owner)                                           | —               | Reference      | Source of much of the reasoning. It has no backend, so nothing here may be described as already proven there                                                                                                                                   |
+| OpenKartLine (`Navesz/openkartline`)                                 | Apache-2.0      | Reference      | Model for the licence split, `CITATION.cff`, this file, and the governance and security documents                                                                                                                                              |
 
 Absence from this table does not mean a package is unlicensed. Release review
 uses a generated dependency inventory and preserves the required notices.
@@ -85,16 +75,47 @@ uses a generated dependency inventory and preserves the required notices.
 - **Editing rule.** Fix it upstream in `alicerce` and re-copy. A local edit that
   is not carried back is silently lost on the next sync, and the gate that
   everybody trusts is the one that quietly stopped matching its source.
-- **Drift is expected and must be recorded.** When a Prumo-only rule is added
-  (`provedores/` may not import `db/`; no HTTP client in `dominio/`), it is
-  written as a Prumo rule with its own planted-violation proof, and the
-  divergence from upstream is noted in the pull request.
+- **Drift is expected and must be recorded.** A rule that exists only in Prumo
+  is written in Prumo's own `.dependency-cruiser.cjs`, with its planted violation
+  in `scripts/tests/boundaries.test.mjs`, and not inside this folder.
+
+## Copied from shadcn/ui
+
+`apps/web/src/components/ui/` and `apps/web/src/styles/shadcn-tailwind.css` come
+from [shadcn/ui](https://github.com/shadcn-ui/ui) and were changed here. The
+stylesheet is the `data-*` variants of `shadcn/tailwind.css` 4.19.0. It used to
+be imported from the `shadcn` package. That one import took a production install
+from 134 packages to 429, an MCP SDK and two HTTP frameworks among them.
+
+```text
+MIT License
+
+Copyright (c) 2023 shadcn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Prohibited dependencies
 
-| Package | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `axios` | Its error object carries `config.headers`. One `console.error(err)` in a rare branch publishes a user's paid provider key into the log — and the log is the one place a key is never encrypted. This is not hypothetical for Prumo specifically: every outbound call carries someone else's credential in a header, so _any_ client that attaches the request configuration to the thrown error is a leak waiting for a bad day. Use `fetch`/undici, sanitise provider error bodies before persisting them (some providers echo part of the received header back), and let the CI step that greps a full run's logs for the test key prefix fail the build if it finds anything. |
+| Package | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `axios` | Its error object carries `config.headers`. One `console.error(err)` in a rare branch publishes a user's paid provider key into the log — and the log is the one place a key is never encrypted. This is not hypothetical for Prumo specifically: every outbound call carries someone else's credential in a header, so _any_ client that attaches the request configuration to the thrown error is a leak waiting for a bad day. Use `fetch`/undici, sanitise provider error bodies before persisting them (some providers echo part of the received header back). |
 
 The rule generalises: a dependency that can hold, log, serialise or transmit a
 provider credential needs an explicit review in its pull request, and "it is
@@ -119,9 +140,13 @@ check does not replace license or architecture review.
 
 ## Third-party AI providers
 
-Prumo integrates thirteen image-generation providers: **fal.ai, Replicate,
-KIE.ai, WaveSpeed, Runware, OpenAI, Google (Gemini), Black Forest Labs (FLUX),
-Together, Novita, DeepInfra, Fireworks and Segmind.**
+Prumo reads the public prices of **fal.ai, DeepInfra and OpenRouter**, without an
+account or a key.
+
+A self-hosted instance also stores keys for the providers the studio will use:
+**fal.ai, Replicate, KIE.ai, WaveSpeed, Runware, OpenAI, Google (Gemini), Black
+Forest Labs (FLUX), Together, Novita, DeepInfra and Segmind.** Fireworks is in the
+list and switched off.
 
 They are services, not dependencies, and the relationship is deliberately thin:
 
@@ -131,7 +156,7 @@ They are services, not dependencies, and the relationship is deliberately thin:
   forwards that key on the user's behalf and nothing else.
 - **Prumo never resells anything.** No margin, no markup, no pooled key, no
   Prumo-owned account in the request path. Money moves from the user's card to
-  the provider; Prumo only records what it cost.
+  the provider.
 - **Prumo is a custodian of a third party's paid key.** Keys are stored
   encrypted (AES-256-GCM envelope, DEK per credential, KEK in `PRUMO_KEK`), and
   **whoever hosts the instance can decrypt them** — including the owner of the
@@ -148,8 +173,8 @@ They are services, not dependencies, and the relationship is deliberately thin:
   something Prumo can waive.
 - **Listing a provider is not endorsement, and delisting is a normal event.**
   Fireworks deprecated image generation on 2026-06-10 while its route kept
-  answering `401`, which is why `provedor.ativo` exists and why a health check
-  must distinguish "route alive" from "model exists".
+  answering `401`, which is why a provider can be switched off and why a health
+  check must distinguish "route alive" from "model exists".
 
 ## Price data provenance
 
@@ -157,32 +182,30 @@ The catalogue is licensed CC BY 4.0 — see [LICENSE-DATA](LICENSE-DATA) for wha
 that covers and how to attribute it. This section is about where the numbers
 come from.
 
-- **Source.** Public provider documentation and public pricing pages, read by a
-  person or with AI assistance and then reviewed. Nothing is scraped from behind
-  a login, and no provider's documentation is republished — the catalogue stores
-  the number and links back to the page.
-- **Every row carries its own provenance.** The `preco` table has `fonte` (URL),
-  `coletado_em` (timestamp) and `metodo` (`doc`, `medido`, `estimado`) as
-  **required columns**, and the table is append-only: a row is never edited, only
-  closed with `vigente_ate`. A price without a source is treated as unverified
-  and cannot be offered as "the cheapest route".
-- **Staleness expires by itself.** A row older than 30 days drops out of the
-  automatic ranking, and the screen shows the stamp. This is the mitigation for
-  the failure mode that actually threatens this product: a catalogue that rots
-  keeps working while it _lies_.
-- **Prices are formulas, not floats.** DeepInfra bills
-  `$0.009 x (w/1024) x (h/1024) x (iters/25)`; Together bills FLUX1.1[pro] per
-  megapixel and schnell per image; BFL charges the first megapixel and adds the
-  rest. The formula is a closed discriminated union with numeric parameters,
-  evaluated by a pure function — never an interpreted expression, never `eval`.
-- **Receipts outrank documentation.** When a provider returns a real cost after
-  a real generation, that value corrects the catalogue and is recorded with
-  `metodo = medido`. Where no such value exists — Replicate publishes no billing
-  API — the ledger is marked `estimado` for good, and the interface says so.
-- **Current honesty statement:** the survey in `docs/PROVEDORES.md` was
-  collected on **2026-08-24 from documentation only**. No provider was called
-  with a real key, no invoice has been reconciled, and lines marked
-  `NÃO VERIFICADO` are exactly that. None of it is a measurement yet.
+- **Source.** Public price pages and public price lists, read by the collectors
+  in `apps/server/src/collectors`. Nothing is behind a login, and no provider's
+  documentation is republished: the catalogue stores the number and links back to
+  the page. Model names, and the number of steps a model runs at, were typed by hand
+  with the page they came from next to them.
+- **Every price carries its own provenance.** `source` (the page), `collectedAt`
+  (the moment) and `method` (`api` for a machine-readable list, `doc` for a page
+  written for people) are required. In a database a row is never edited, only
+  closed; in the public data the history is a list of changes that never shrinks.
+- **What was not understood has no price**, and says which kind of missing it is
+  ([ADR 0015](adr/0015-a-price-is-read-whole-or-not-at-all.md)).
+- **Staleness expires by itself.** A price older than 30 days leaves the ranking.
+  A catalogue that rots keeps working while it _lies_, and this is what stops it.
+- **Prices are formulas, not floats.** DeepInfra bills FLUX.1 [dev] as
+  `$0.009 x (w/1024) x (h/1024) x (iters/25)`, and fal bills the same model per
+  megapixel, rounded up. The formula is a closed list of kinds with numeric
+  parameters, evaluated by a pure function — never an interpreted expression,
+  never `eval`.
+- **Nothing is measured.** No image was bought to check a price, and no invoice was
+  compared. When the studio exists and a provider returns the real cost, that value
+  will correct the catalogue as `measured`.
+- **The survey in `docs/PROVEDORES.md`** is about how each provider's API works. It
+  was read on 2026-08-24 from documentation only, and lines marked
+  `NÃO VERIFICADO` are exactly that.
 
 ### Correction and removal
 
@@ -212,9 +235,9 @@ Before each public release, maintainers:
 
 - compare manifests and lockfiles against this document;
 - generate and review a dependency license inventory, including the native
-  obligations of `sharp`/libvips;
+  obligations of `sharp`/libvips once it is installed;
 - ship the required license and attribution texts inside the distributed
   artefacts, `LICENSE-DATA` among them when the catalogue is bundled;
 - confirm the vendored `ferramental/` matches its `alicerce` origin, or that the
   divergence is recorded;
-- confirm every catalogue row still carries `fonte`, `coletado_em` and `metodo`.
+- confirm every catalogue row still carries `source`, `collectedAt` and `method`.
