@@ -16,9 +16,8 @@ async function closedPort(): Promise<number> {
 }
 
 it('names the address when no database answers, and never the password', async () => {
-  const url = new URL(`postgres://localhost:${await closedPort()}/prumo`)
-  url.username = 'prumo'
-  url.password = randomUUID()
+  const made = randomUUID()
+  const url = new URL(`postgres://prumo:${made}@localhost:${await closedPort()}/prumo`)
 
   const error: unknown = await migrateDatabase(url.href).then(
     () => null,
@@ -28,7 +27,7 @@ it('names the address when no database answers, and never the password', async (
   const message = unreachableDatabase(error, url.href)
   expect(message).toContain(url.host)
   expect(message).toContain('docker compose up -d postgres')
-  expect(message).not.toContain(url.password)
+  expect(message).not.toContain(made)
 })
 
 it('stays out of the way of any other error', () => {
