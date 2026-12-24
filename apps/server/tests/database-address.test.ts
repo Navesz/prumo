@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:net'
 import type { AddressInfo } from 'node:net'
 import { expect, it } from 'vitest'
@@ -17,7 +18,7 @@ async function closedPort(): Promise<number> {
 it('names the address when no database answers, and never the password', async () => {
   const url = new URL(`postgres://localhost:${await closedPort()}/prumo`)
   url.username = 'prumo'
-  url.password = 'hunter2'
+  url.password = randomUUID()
 
   const error: unknown = await migrateDatabase(url.href).then(
     () => null,
@@ -27,7 +28,7 @@ it('names the address when no database answers, and never the password', async (
   const message = unreachableDatabase(error, url.href)
   expect(message).toContain(url.host)
   expect(message).toContain('docker compose up -d postgres')
-  expect(message).not.toContain('hunter2')
+  expect(message).not.toContain(url.password)
 })
 
 it('stays out of the way of any other error', () => {

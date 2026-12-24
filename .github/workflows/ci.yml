@@ -287,9 +287,9 @@ jobs:
           grep -i '^content-security-policy:' headers.txt
           if grep -i 'upgrade-insecure-requests' headers.txt; then exit 1; fi
 
-          status=$(curl -sS "$PRUMO/api/auth/sign-in" -H 'Host: 127.0.0.1.nip.io:3000' \
-            -H 'content-type: application/json' -o answer.json -w '%{http_code}' \
-            --data '{"email":"owner@prumo.test","password":"does not matter here"}')
+          status=$(jq -n --arg password "$SMOKE_PASSWORD" '{email: "owner@prumo.test", password: $password}' |
+            curl -sS "$PRUMO/api/auth/sign-in" -H 'Host: 127.0.0.1.nip.io:3000' \
+              -H 'content-type: application/json' --data @- -o answer.json -w '%{http_code}')
           test "$status" = 403
           jq -e '.code == "HTTPS_REQUIRED"' answer.json
 
@@ -326,6 +326,12 @@ jobs:
       - name: A backup brings the account back on an empty instance
         run: |
           npm run backup
+
+          # The check that script makes before it calls the file a backup: a dump that
+          # lost its last bytes has to be refused.
+          if head --bytes=-500 backups/*.dump |
+            docker compose exec -T postgres pg_restore --file=/dev/null; then exit 1; fi
+
           docker compose down --volumes
           docker compose up -d --wait
           curl -fsS "$PRUMO/api/auth/me" | jq -e '.registrationOpen'
@@ -375,29 +381,13 @@ jobs:
 
   dev-smoke:
     # The other path through the README: working on the code. Same idea as the job
-    # above, with the commands from CONTRIBUTING.md and one Postgres already running.
+    # above, with the commands from CONTRIBUTING.md.
     #
     # There is no `env:` on purpose. Everything these commands need has to come out of
     # the .env that create-env.mjs writes, because that is all a contributor has.
     name: dev-smoke
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: prumo
-          POSTGRES_PASSWORD: prumo # alicerce-segredo-ok: throwaway password for an ephemeral CI container
-          POSTGRES_DB: prumo
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U prumo -d prumo"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-          --health-start-period 5s
 
     steps:
       - uses: actions/checkout@v7
@@ -412,6 +402,8 @@ jobs:
       - run: npm ci
 
       - run: node scripts/create-env.mjs
+
+      - run: docker compose up -d --wait postgres
 
       - name: npm run migrar, twice
         run: |
@@ -460,3 +452,7 @@ jobs:
       - name: What npm run dev printed
         if: always()
         run: cat dev.log || true
+
+      - name: Tear down
+        if: always()
+        run: docker compose down --volumes

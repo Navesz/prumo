@@ -6,46 +6,60 @@
 //
 // PRUMO_KEK is not in the file, and this script never reads it. The dump holds the
 // provider keys encrypted; stored next to the KEK, it would be a plain-text backup
-// with extra steps. See SECURITY.md for how to restore.
-import { spawnSync } from 'node:child_process'
-import { closeSync, mkdirSync, openSync, renameSync, statSync, unlinkSync } from 'node:fs'
+// with extra steps. SECURITY.md, item 4, has the commands to restore one.
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdir, open, rename, unlink } from 'node:fs/promises'
+import { pipeline } from 'node:stream/promises'
 
-const inPostgres = ['compose', 'exec', '-T', 'postgres']
 const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '')
 const file = `backups/prumo-${stamp}.dump`
 const partial = `${file}.partial`
 
-mkdirSync('backups', { recursive: true })
+function inPostgres(command, stdio) {
+  return spawn('docker', ['compose', 'exec', '-T', 'postgres', ...command], { stdio })
+}
 
-const output = openSync(partial, 'wx', 0o600)
-const dump = spawnSync(
-  'docker',
-  [...inPostgres, 'pg_dump', '--username=prumo', '--format=custom', 'prumo'],
-  { stdio: ['ignore', output, 'inherit'] },
-)
-closeSync(output)
+async function succeeded(child) {
+  const [code] = await once(child, 'exit')
+  return code === 0
+}
 
-// Read back before it gets the name of a backup. A dump cut short by a full disk
-// is only discovered on the day it is needed.
-const input = openSync(partial, 'r')
-const readable =
-  dump.status === 0 &&
-  spawnSync('docker', [...inPostgres, 'pg_restore', '--list'], {
-    stdio: [input, 'ignore', 'inherit'],
-  }).status === 0
-closeSync(input)
+await mkdir('backups', { recursive: true })
+const output = await open(partial, 'wx+', 0o600)
+let bytes = 0
 
-if (!readable) {
-  unlinkSync(partial)
+try {
+  const dump = inPostgres(
+    ['pg_dump', '--username=prumo', '--format=custom', 'prumo'],
+    ['ignore', output.fd, 'inherit'],
+  )
+  if (!(await succeeded(dump))) throw new Error('pg_dump failed')
+
+  // Read back to the last byte before it gets the name of a backup. A dump that was
+  // cut short is otherwise only noticed on the day it is needed.
+  const check = inPostgres(['pg_restore', '--file=/dev/null'], ['pipe', 'ignore', 'inherit'])
+  const [readable] = await Promise.all([
+    succeeded(check),
+    pipeline(output.createReadStream({ start: 0, autoClose: false }), check.stdin),
+  ])
+  if (!readable) throw new Error('pg_restore could not read the dump back')
+
+  bytes = (await output.stat()).size
+} catch (error) {
+  await output.close()
+  await unlink(partial)
   process.stderr.write(
-    'No backup was written. Is the stack up? Check with `docker compose ps`.\n' +
-      'With a Postgres of your own, use pg_dump --format=custom on your DATABASE_URL.\n',
+    `No backup was written: ${error.message}.\n` +
+      'Is the stack up? Check with `docker compose ps`. With a Postgres of your own, use\n' +
+      '`pg_dump --format=custom` on your DATABASE_URL instead.\n',
   )
   process.exit(1)
 }
 
-renameSync(partial, file)
+await output.close()
+await rename(partial, file)
 process.stdout.write(
-  `${file} (${Math.ceil(statSync(file).size / 1024)} kB)\n` +
+  `${file} (${Math.ceil(bytes / 1024)} kB)\n` +
     'PRUMO_KEK is not in it. Keep the two in different places.\n',
 )
