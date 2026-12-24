@@ -31,27 +31,12 @@ export { errors } from './errors.js'
  * reach the ledger as NaN with nothing red anywhere.
  */
 
-const health = {
-  /** Liveness: the process is up. Never touches the database. */
-  live: oc
-    .route({ method: 'GET', path: '/saude/vivo' })
-    .output(z.object({ status: z.literal('ok') })),
-
-  /** Readiness: the process can serve. Touches the database on purpose. */
-  ready: oc.route({ method: 'GET', path: '/saude/pronto' }).output(
-    z.object({
-      status: z.enum(['ok', 'degraded']),
-      database: z.boolean(),
-      migration: z.string().describe('Name of the last applied migration'),
-      role: z.enum(['api', 'worker', 'tudo']),
-    }),
-  ),
-}
-
 const auth = {
   register: oc
     .route({ method: 'POST', path: '/auth/register' })
     .errors({
+      HTTPS_REQUIRED: errors.HTTPS_REQUIRED,
+      TOO_MANY_ATTEMPTS: errors.TOO_MANY_ATTEMPTS,
       REGISTRATION_CLOSED: errors.REGISTRATION_CLOSED,
       EMAIL_TAKEN: errors.EMAIL_TAKEN,
     })
@@ -68,7 +53,11 @@ const auth = {
 
   signIn: oc
     .route({ method: 'POST', path: '/auth/sign-in' })
-    .errors({ INVALID_CREDENTIALS: errors.INVALID_CREDENTIALS })
+    .errors({
+      HTTPS_REQUIRED: errors.HTTPS_REQUIRED,
+      TOO_MANY_ATTEMPTS: errors.TOO_MANY_ATTEMPTS,
+      INVALID_CREDENTIALS: errors.INVALID_CREDENTIALS,
+    })
     .input(z.object({ email, password: passwordSchema }))
     .output(z.object({ user: publicUser })),
 
@@ -77,9 +66,17 @@ const auth = {
     .output(z.object({ signedOut: z.literal(true) })),
 
   /** Whoever is holding the session cookie. Null when nobody is. */
-  me: oc
-    .route({ method: 'GET', path: '/auth/me' })
-    .output(z.object({ user: publicUser.nullable(), registrationOpen: z.boolean() })),
+  me: oc.route({ method: 'GET', path: '/auth/me' }).output(
+    z.object({
+      user: publicUser.nullable(),
+      registrationOpen: z.boolean(),
+      /**
+       * Signing in from this address would answer HTTPS_REQUIRED. Said up front, so
+       * the screen can say it before somebody types a password.
+       */
+      httpsRequired: z.boolean(),
+    }),
+  ),
 }
 
 const budgets = {
@@ -198,7 +195,6 @@ const catalog = {
 }
 
 export const contract = {
-  health,
   catalog,
   auth,
   budget: budgets,
@@ -209,8 +205,8 @@ export type Contract = typeof contract
 
 export const version = {
   /** Bumped by hand when the contract changes in a way clients must notice. */
-  contract: '0.1.0',
-  releasedAt: '2026-08-24' satisfies string,
+  contract: '0.2.0',
+  releasedAt: '2026-12-24' satisfies string,
 } as const
 
 export type { Budget, BudgetWindow, NanoUsd, PublicUser, UserRole } from './primitives.js'

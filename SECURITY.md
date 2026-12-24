@@ -123,9 +123,17 @@ Not a passphrase, not a UUID, not the output of a password generator with a leng
 
 **2. Store the KEK offline, in a different place from the database backup.** Encrypted backup stored next to the key that decrypts it is a plaintext backup with extra steps, and it is the single most likely way a Prumo instance leaks every key at once. Different medium, different provider, different physical location.
 
-**3. `npm run backup` refuses to include `.env`.** The refusal is the point: a backup script that helpfully sweeps up the whole directory undoes item 2 automatically, on a schedule, forever. 🧪 Specified, not yet written — no product code exists yet.
+**3. `npm run backup` never includes `.env`.** It writes one file, a dump of the database, and prints a reminder that the KEK is not in it. The omission is the point: a backup script that helpfully sweeps up the whole directory undoes item 2 automatically, on a schedule, forever.
 
-**4. Rehearse the restore, and prove the keys decrypt afterwards.** A restore that brings the rows back but not the KEK version that wrapped them is a restore that produced a database of unreadable ciphertext. The rehearsal is a gate for M9 (public), not a suggestion: no external user before it passes.
+**4. Rehearse the restore, and prove the keys decrypt afterwards.** On an instance that has already started once:
+
+```bash
+docker compose stop prumo
+docker compose exec -T postgres pg_restore --username=prumo --dbname=prumo --clean --if-exists --single-transaction < backups/prumo-<date>.dump
+docker compose up -d --wait
+```
+
+✅ CI does this on every pull request, onto an empty instance, and signs in with the restored account. 🧪 It does not decrypt a stored key afterwards, so that half is yours to rehearse: a restore that brings the rows back but not the KEK version that wrapped them is a restore that produced a database of unreadable ciphertext. The rehearsal is a gate for M9 (public), not a suggestion: no external user before it passes.
 
 **5. The Postgres role Prumo connects as must not be superuser and must not have `BYPASSRLS`.** Row-level security is the second door behind `usuario_id` in every repository query. A superuser role walks through both, and the isolation test still passes, because the test connects as the same role that ignores the policy — decorative RLS looks identical to working RLS from inside the application.
 
@@ -135,11 +143,25 @@ SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_use
 
 Both flags must be `f`. Additionally, the role's `GRANT` on `lancamento` must exclude `UPDATE` and `DELETE`: the ledger is append-only, and that is enforced by privilege, not by application discipline.
 
-**6. HTTPS only.** The session cookie is host-only and carries an opaque token; the database stores only its SHA-256. Serve over plaintext HTTP and the token is readable in transit, which is a full account takeover including the ability to dispatch generations that spend the victim's provider balance. Caddy is available as an optional compose profile; a reverse proxy you already trust is equally fine. There is no "local network is safe" exception here, because the thing behind the cookie is money.
+**6. HTTPS only.** The session cookie is host-only and carries an opaque token; the database stores only its SHA-256. Serve over plaintext HTTP and the token is readable in transit, which is a full account takeover including the ability to dispatch generations that spend the victim's provider balance. So ✅ the server refuses to sign anybody in over plain HTTP, except on localhost, and the page says so before it asks for a password. The price index stays open.
+
+Put a proxy with a certificate in front (Caddy, nginx, a tunnel you already trust) and tell the server about it in `.env`:
+
+```bash
+PRUMO_URL_PUBLICA=https://prumo.example.com
+PRUMO_TRUSTED_PROXIES=172.18.0.1   # the address your proxy connects from
+PRUMO_PORTA=127.0.0.1:3000         # so that nobody goes around the proxy
+```
+
+The certificate lives in the proxy, so the server cannot see HTTPS by itself: the `https://` address is what turns on `Secure` cookies, HSTS and `upgrade-insecure-requests`. The proxy address is what lets each visitor count as themselves in item 9. If it is missing, the log names it.
+
+There is no automatic "local network is safe" exception, because the thing behind the cookie is money. There is a deliberate one: an operator can write a plain `http://` address in `PRUMO_URL_PUBLICA`, for a network that something else encrypts, such as WireGuard. Signing in then works at that address, and the server prints a warning at every boot.
 
 **7. Do not expose the fingerprint pepper.** `credencial_provedor.impressao` is `HMAC-SHA256(pepper, plaintext key)`, used to stop the same key being registered twice. The pepper must live with the KEK, not in the database. Leaked alongside a dump, it lets an attacker _confirm_ a guessed key; it never reveals one.
 
 **8. Workflows triggered by a fork receive no secrets.** This is a mandatory clause for the public repository. A pull request from a stranger with access to repository secrets is exfiltration in one commit.
+
+**9. Know the sign-in limit.** ✅ In 15 minutes, 10 wrong passwords from one address, or 30 on one e-mail from any number of addresses, and the next attempts get a 429 with the time to wait. Creating accounts has the same limit, counted apart. A correct password does not count. `PRUMO_MODO=pessoal`, the default, also closes registration after the first account.
 
 ## What is enforced by machine, not by promise
 
@@ -189,7 +211,9 @@ Stated with the repository's marks, unretouched.
 
 🧪 **SSE through a real reverse proxy is unproven.** Any buffering proxy kills SSE silently. This is a reliability issue, not a security one, but a "generation finished" event that never arrives while the image URL expires — ten minutes at BFL — loses an image the user already paid for.
 
-🧪 **Rate limiting lives in process memory.** Correct today because Prumo deploys as one process. It becomes wrong the day a second process is added, and it becomes wrong quietly.
+🧪 **Rate limiting lives in process memory.** Correct today because Prumo deploys as one process. It becomes wrong the day a second process is added, and it becomes wrong quietly. A restart also clears it.
+
+✅ **The sign-in limit by e-mail can be used against the owner of that e-mail.** Three or more machines that keep failing on it keep new sign-ins to that account closed for as long as they go on. Sessions already open keep working. Without that limit the same machines would have unlimited guesses, which is worse.
 
 🧪 **A single process is a single point of failure.** A deploy takes down HTTP, the worker, and SSE together. Drain mode (stop capturing, wait 30 s, exit) reduces the damage; the real fix is redundancy, which is the architecture this project deliberately declined.
 

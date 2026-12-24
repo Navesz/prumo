@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, formatUsd, newCommandId } from './api.js'
+import { api, formatUsd } from './api.js'
+import { newCommandId } from './command-id.js'
 import { Credentials } from './credentials.js'
 import { Indice } from './features/precos/indice.js'
 
@@ -61,6 +62,8 @@ export function App() {
           <Indice />
         ) : user ? (
           <Settings user={user} />
+        ) : session.data?.httpsRequired ? (
+          <HttpsRequired />
         ) : (
           <SignedOut registrationOpen={session.data?.registrationOpen ?? false} />
         )}
@@ -123,6 +126,27 @@ function Settings({ user }: { user: { email: string; role: string; timezone: str
         )}
       </Panel>
     </div>
+  )
+}
+
+/**
+ * In place of the form, not next to it. The server would refuse the sign-in anyway;
+ * by then the password would already have crossed the network in the clear.
+ */
+function HttpsRequired() {
+  return (
+    <Panel>
+      <h2 className="mb-1 text-sm font-medium">Para entrar, abra por HTTPS</h2>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        Esta página veio por HTTP comum, e a senha passaria pela rede sem cifra. Entre por um
+        endereço <code className="font-mono">https://</code> ou na própria máquina onde o Prumo
+        roda. O índice de preços continua aberto.
+      </p>
+      <p className="mt-3 max-w-prose text-xs text-muted-foreground">
+        Quem cuida desta instância define o endereço em{' '}
+        <code className="font-mono">PRUMO_URL_PUBLICA</code>.
+      </p>
+    </Panel>
   )
 }
 

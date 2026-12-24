@@ -27,6 +27,13 @@ describe('configuration', () => {
     expect(message).toContain('cannot start')
   })
 
+  it('says the same about an empty value, and names the command that fixes it', () => {
+    // What a copied .env.example looks like: `PRUMO_KEK=` with nothing after it.
+    expect(() => loadConfig({ ...valid, PRUMO_KEK: '' } as NodeJS.ProcessEnv)).toThrow(
+      /PRUMO_KEK is not set.*create-env/,
+    )
+  })
+
   it('refuses a KEK that is not exactly 32 bytes, and says how to make one', () => {
     const tooShort = Buffer.alloc(16, 1).toString('base64')
 
@@ -55,8 +62,9 @@ describe('configuration', () => {
   })
 
   it('treats an empty public URL as the supported case, not as an error', () => {
-    // A self-host behind NAT is the common case: no webhook is registered and
-    // polling covers everything. No product path may depend on it.
+    // An instance used on the machine it runs on is the common case: no webhook is
+    // registered and polling covers everything. One path does depend on it: signing
+    // in from another machine, which http.test.ts covers.
     expect(
       loadConfig({ ...valid, PRUMO_URL_PUBLICA: '' } as NodeJS.ProcessEnv).publicUrl,
     ).toBeNull()
@@ -67,6 +75,28 @@ describe('configuration', () => {
     expect(() =>
       loadConfig({ ...valid, PRUMO_URL_PUBLICA: 'not-a-url' } as NodeJS.ProcessEnv),
     ).toThrow(ConfigError)
+    expect(() =>
+      loadConfig({ ...valid, PRUMO_URL_PUBLICA: 'ftp://prumo.example' } as NodeJS.ProcessEnv),
+    ).toThrow(ConfigError)
+  })
+
+  it('trusts no proxy unless its address is written down', () => {
+    const proxies = (value?: string) =>
+      loadConfig({ ...valid, PRUMO_TRUSTED_PROXIES: value } as NodeJS.ProcessEnv).trustedProxies
+
+    expect(proxies()).toEqual([])
+    expect(proxies('')).toEqual([])
+    expect(proxies(' 10.0.0.5, 172.16.0.0/12 ,fd00::/8')).toEqual([
+      '10.0.0.5',
+      '172.16.0.0/12',
+      'fd00::/8',
+    ])
+
+    // A hop count and a range that covers everybody both look like an answer, and
+    // neither says who is on the other end of the connection.
+    for (const value of ['1', 'true', '*', '0.0.0.0/0', '10.0.0.0/33', '10.0.0.5/', 'caddy']) {
+      expect(() => proxies(value), value).toThrow(/PRUMO_TRUSTED_PROXIES must be the addresses/)
+    }
   })
 
   it('closes registration by default', () => {

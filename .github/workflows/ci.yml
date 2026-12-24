@@ -211,3 +211,248 @@ jobs:
       - name: Working tree after the gate
         if: failure()
         run: git status --porcelain
+
+  compose-smoke:
+    # Follows the README the way a stranger would: the commands come out of the
+    # README itself, on a machine that has never seen this project. Every other job
+    # here tests the source tree; this one tests what a person actually starts.
+    #
+    # No `services:` block, on purpose. The Postgres under test is the one in
+    # docker-compose.yml, and it needs port 5432 for itself.
+    name: compose-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      PRUMO: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Without a .env, compose says what is missing and how to fix it
+        run: |
+          if docker compose config > /dev/null 2> refusal.txt; then
+            echo "compose accepted a missing PRUMO_KEK"; exit 1
+          fi
+          cat refusal.txt
+          grep PRUMO_KEK refusal.txt
+          grep create-env refusal.txt
+
+      - name: Quick start, straight from the README
+        run: |
+          node .github/scripts/quick-start.mjs > "$RUNNER_TEMP/quick-start.sh"
+          bash -eux "$RUNNER_TEMP/quick-start.sh"
+
+      - name: The page and its script load
+        run: |
+          curl -fsS "$PRUMO/saude/vivo"
+          curl -fsS "$PRUMO/saude/pronto"
+          curl -fsS "$PRUMO/" -o page.html
+          grep '<div id="root">' page.html
+          script=$(grep -o '/assets/[^"]*\.js' page.html | head -1)
+          curl -fsS "$PRUMO$script" -o /dev/null -w "$script %{http_code} %{size_download} bytes\n"
+
+      - name: The first account owns the instance, and registration closes
+        run: |
+          # Made here and thrown away with the job.
+          export SMOKE_PASSWORD=$(openssl rand -hex 16)
+          echo "SMOKE_PASSWORD=$SMOKE_PASSWORD" >> "$GITHUB_ENV"
+
+          register() {
+            jq -n --arg id "$(uuidgen)" --arg email "$1" --arg password "$SMOKE_PASSWORD" \
+              '{commandId: $id, email: $email, password: $password}' |
+              curl -sS "$PRUMO/api/auth/register" -c "$2" -H 'content-type: application/json' \
+                --data @- -o answer.json -w '%{http_code}'
+          }
+
+          test "$(register owner@prumo.test cookies.txt)" = 200
+          jq -e '.user.role == "owner"' answer.json
+
+          curl -fsS "$PRUMO/api/auth/me" -b cookies.txt | jq -e '.user.email == "owner@prumo.test"'
+
+          test "$(register second@prumo.test other.txt)" = 403
+          jq -e '.code == "REGISTRATION_CLOSED"' answer.json
+
+      - name: Over plain HTTP from another address, the page opens and sign-in does not
+        run: |
+          # 127.0.0.1.nip.io is this machine under a name that is not localhost. The
+          # name goes in the header, so nothing here depends on that service.
+          curl -fsS "$PRUMO/" -H 'Host: 127.0.0.1.nip.io:3000' -D headers.txt -o /dev/null
+          grep -i '^content-security-policy:' headers.txt
+          if grep -i 'upgrade-insecure-requests' headers.txt; then exit 1; fi
+
+          status=$(jq -n --arg password "$SMOKE_PASSWORD" '{email: "owner@prumo.test", password: $password}' |
+            curl -sS "$PRUMO/api/auth/sign-in" -H 'Host: 127.0.0.1.nip.io:3000' \
+              -H 'content-type: application/json' --data @- -o answer.json -w '%{http_code}')
+          test "$status" = 403
+          jq -e '.code == "HTTPS_REQUIRED"' answer.json
+
+      - name: The account survives a restart
+        run: |
+          docker compose restart prumo
+          docker compose up -d --wait
+          curl -fsS "$PRUMO/api/auth/me" -b cookies.txt | jq -e '.user.email == "owner@prumo.test"'
+
+      - name: With the database down it says so, stays up, and recovers by itself
+        run: |
+          answers() { # answers <path> <status>, within 30 seconds
+            for attempt in $(seq 1 30); do
+              seen=$(curl -s --max-time 5 -o answer.json -w '%{http_code}' "$PRUMO$1" || true)
+              if [ "$seen" = "$2" ]; then echo "$1 $seen $(cat answer.json)"; return; fi
+              sleep 1
+            done
+            echo "$1 answered $seen, expected $2"; return 1
+          }
+          container=$(docker compose ps --quiet prumo)
+
+          docker compose stop postgres
+          answers /saude/pronto 503
+          answers /saude/vivo 200
+
+          docker compose start postgres
+          answers /saude/pronto 200
+
+          # The same process the whole time. Restarted by Docker would also end up
+          # answering 200, and would mean the server died with its database.
+          docker inspect --format '{{.RestartCount}} restarts' "$container"
+          test "$(docker inspect --format '{{.RestartCount}}' "$container")" = 0
+
+      - name: A backup brings the account back on an empty instance
+        run: |
+          npm run backup
+
+          # The check that script makes before it calls the file a backup: a dump that
+          # lost its last bytes has to be refused.
+          if head --bytes=-500 backups/*.dump |
+            docker compose exec -T postgres pg_restore --file=/dev/null; then exit 1; fi
+
+          docker compose down --volumes
+          docker compose up -d --wait
+          curl -fsS "$PRUMO/api/auth/me" | jq -e '.registrationOpen'
+
+          # The three commands in SECURITY.md, item 4.
+          docker compose stop prumo
+          docker compose exec -T postgres pg_restore --username=prumo --dbname=prumo \
+            --clean --if-exists --single-transaction < backups/*.dump
+          docker compose up -d --wait
+
+          jq -n --arg password "$SMOKE_PASSWORD" '{email: "owner@prumo.test", password: $password}' |
+            curl -fsS "$PRUMO/api/auth/sign-in" -H 'content-type: application/json' --data @- |
+            jq -e '.user.role == "owner"'
+
+      - name: The collector is in the image
+        run: |
+          # Without a database it stops before the first request, so this proves that it
+          # loads and never calls a provider. A test does not make live calls.
+          status=0
+          docker compose run --rm --no-deps -e DATABASE_URL= prumo \
+            node scripts/coletar.mjs 2> refusal.txt || status=$?
+          test "$status" = 78
+          grep 'DATABASE_URL is required' refusal.txt
+
+      - name: No secret in the build stage or in the logs
+        run: |
+          docker build --quiet --target build --tag prumo-build-stage .
+          docker run --rm prumo-build-stage sh -c 'test ! -e .env && test ! -e .git'
+
+          docker compose logs --no-color > logs.txt
+          for name in PRUMO_KEK PRUMO_PEPPER; do
+            value=$(grep "^$name=" .env | cut -d= -f2-)
+            test -n "$value"
+            if grep -qF "$value" logs.txt; then echo "$name is in the logs"; exit 1; fi
+          done
+          if grep -qF "$SMOKE_PASSWORD" logs.txt; then echo "the password is in the logs"; exit 1; fi
+
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+      - name: Tear down
+        if: always()
+        run: |
+          docker image ls prumo-prumo
+          docker compose down --volumes
+
+  dev-smoke:
+    # The other path through the README: working on the code. Same idea as the job
+    # above, with the commands from CONTRIBUTING.md.
+    #
+    # There is no `env:` on purpose. Everything these commands need has to come out of
+    # the .env that create-env.mjs writes, because that is all a contributor has.
+    name: dev-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - run: npm ci
+
+      - run: node scripts/create-env.mjs
+
+      - run: docker compose up -d --wait postgres
+
+      - name: npm run migrar, twice
+        run: |
+          npm run migrar | tee first.txt
+          grep 'Applied' first.txt
+          npm run migrar | tee second.txt
+          grep 'Nothing to apply' second.txt
+
+      - name: npm run dev
+        run: |
+          npm run dev > dev.log 2>&1 &
+          answers() {
+            for attempt in $(seq 1 60); do
+              if curl -fs --max-time 5 "$1" -o answer.txt; then echo "$1 $(head -c 200 answer.txt)"; return; fi
+              sleep 1
+            done
+            echo "$1 never answered"; return 1
+          }
+          answers http://localhost:3000/saude/vivo
+          answers http://localhost:3000/saude/pronto
+          answers http://localhost:5173/
+          answers http://localhost:5173/saude/pronto
+
+          # Saving a file has to reach the running server.
+          echo '// touched by CI' >> apps/server/src/main.ts
+          for attempt in $(seq 1 30); do
+            if grep -q 'Restarting' dev.log; then break; fi
+            sleep 1
+          done
+          grep 'Restarting' dev.log
+          answers http://localhost:3000/saude/pronto
+
+      - name: The test suite leaves the development database alone
+        run: |
+          password=$(openssl rand -hex 16)
+          jq -n --arg id "$(uuidgen)" --arg password "$password" \
+            '{commandId: $id, email: "dev@prumo.test", password: $password}' |
+            curl -fsS http://localhost:5173/api/auth/register -c cookies.txt \
+              -H 'content-type: application/json' --data @- -o /dev/null
+
+          npx vitest run apps/server/tests/database.test.ts
+
+          curl -fsS http://localhost:5173/api/auth/me -b cookies.txt |
+            jq -e '.user.email == "dev@prumo.test"'
+
+      - name: What npm run dev printed
+        if: always()
+        run: cat dev.log || true
+
+      - name: Tear down
+        if: always()
+        run: docker compose down --volumes

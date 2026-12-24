@@ -29,8 +29,8 @@ No momento em que isto foi escrito, este repositório contém um plano de constr
 esquema de banco, um levantamento de provedores e o ferramental vendorizado. Contém **zero
 código de geração**: existe o esqueleto do M1 — contrato tipado, uma migration, conta com
 sessão, RLS forçada e teto de gasto imposto pelo banco —, mas nenhum adaptador de provedor,
-nenhum adaptador, nenhum endpoint, nenhuma tela. `docker compose up -d` falha, porque não
-há o que compor.
+nenhuma geração. O `docker compose up -d` sobe: o índice de preços, as contas, os tetos e o
+cofre de chaves rodam, e o CI prova isso em todo pull request.
 
 Concretamente, contra os marcos do [PLANO.md](PLANO.md):
 
@@ -216,43 +216,45 @@ qualquer endpoint vindo de dado editável é rota de exfiltração de credencial
 
 ## Início rápido
 
-**Nada disto funciona hoje.** Não há `compose.yaml`, não há Dockerfile e não há migration na
-árvore. O que vem abaixo é o critério de aceite do M1 escrito com antecedência, para o
-formato ficar fixo antes de o código existir.
+Precisa de Docker com Compose v2, e de qualquer Node recente para escrever o `.env`.
 
-Requisitos: Docker Engine com Compose v2 (`docker compose`, não `docker-compose`). O arquivo
-de compose vai subir dois serviços, `prumo` e `postgres:17-alpine`; o Caddy é um perfil
-opcional. Para trabalhar no código sem Docker: Node 24 LTS e PostgreSQL 17.
+<!-- quick-start: o CI roda este bloco em todo pull request, da terceira linha em diante -->
 
 ```bash
 git clone https://github.com/Navesz/prumo.git
 cd prumo
-cp .env.exemplo .env
-
-# gera a KEK de 32 bytes que envelopa toda credencial guardada
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
-# ou: openssl rand -base64 32
-# cole o resultado em PRUMO_KEK no .env
-
-docker compose up -d
+node scripts/create-env.mjs      # escreve o .env com dois segredos novos
+docker compose up -d --wait
 ```
 
-Três comandos para subir, mais a geração da chave. As migrações rodam no boot sob advisory
-lock, então dois contêineres subindo ao mesmo tempo não disputam. O boot **recusa subir
-nomeando a variável faltante**, em vez de levantar meio configurado. `PRUMO_PAPEL` escolhe o
-papel do processo — `api`, `worker` ou `tudo` — e o padrão de contêiner único é `tudo`: um
-binário servindo HTTP, worker e SSE.
+Abra <http://localhost:3000>. As migrações rodam no boot, e a primeira conta criada é a dona
+da instância: com `PRUMO_MODO=pessoal`, que é o padrão, o registro fecha depois dela.
+
+O índice de preços começa vazio. Preencha com as páginas públicas de preço, sem chave
+nenhuma:
+
+```bash
+docker compose exec prumo node scripts/coletar.mjs
+```
+
+Não tem Node na máquina? Copie `.env.example` para `.env` e preencha `PRUMO_KEK` e
+`PRUMO_PEPPER` com a saída de `openssl rand -base64 32`, uma rodada para cada.
 
 Dois avisos sobre a `PRUMO_KEK`:
 
 - **Perdê-la é irreversível.** Toda credencial guardada vira texto cifrado indecifrável e
-  todo usuário precisa colar as chaves de novo. Mantenha uma cópia offline.
+  todo usuário precisa colar as chaves de novo. Mantenha uma cópia offline. O
+  `create-env.mjs` nunca troca uma que já está no `.env`.
 - **Guarde essa cópia em lugar diferente do backup do banco.** O jeito mais provável de
   anular este cofre inteiro é um arquivo de backup contendo as linhas cifradas e a chave que
-  as abre.
+  as abre. O `npm run backup` grava só o banco.
 
-`PRUMO_MODO=pessoal` fecha o registro, que é a configuração certa para uma instância de um
-usuário só.
+**De outra máquina.** O índice de preços abre em qualquer endereço. Entrar na conta exige
+HTTPS em todo lugar menos em localhost: ponha um proxy com certificado na frente e preencha
+`PRUMO_URL_PUBLICA` e `PRUMO_TRUSTED_PROXIES`; o [.env.example](.env.example) diz o que vai
+em cada uma.
+
+**Para mexer no código**, veja o [CONTRIBUTING.md](CONTRIBUTING.md#run-it).
 
 ## Como se compara
 

@@ -1,11 +1,12 @@
 import { sql } from 'kysely'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createBudgets } from '../src/app/budgets.js'
 import type { UserRecord } from '../src/app/ports.js'
 import { APP_ROLE, createDb, createPool } from '../src/db/connection.js'
 import { migrateToLatest } from '../src/db/migrate.js'
 import { createUnitOfWork } from '../src/db/unit-of-work.js'
 import { createIds } from '../src/security/identity.js'
+import { claimTestDatabase, ensureTestDatabase, testDatabaseUrl } from './exclusive-database.js'
 
 /**
  * The tests a mock cannot do.
@@ -21,9 +22,10 @@ import { createIds } from '../src/security/identity.js'
 
 // No credentials live in this repository, not even a local default. The URL
 // comes from the environment; `tests/setup.ts` loads .env when there is one.
-const url = process.env.DATABASE_URL_TEST ?? process.env.DATABASE_URL ?? ''
+const url = testDatabaseUrl()
 
 let reachable = false
+let releaseDatabase = async (): Promise<void> => undefined
 
 // Same split as production: the admin pool owns the schema, the app pool runs as
 // the restricted role. Testing through a superuser connection would have proved
@@ -47,7 +49,7 @@ beforeAll(async () => {
     process.stderr.write(
       [
         '',
-        '[database.test] DATABASE_URL is not set. Copy .env.example to .env and run',
+        '[database.test] DATABASE_URL is not set. Run `node scripts/create-env.mjs` and',
         '[database.test] `docker compose up -d postgres`. These assertions are the',
         '[database.test] ones a mock cannot make. SKIPPED.',
         '',
@@ -62,18 +64,20 @@ beforeAll(async () => {
   // so touching it first fails with `role "prumo_app" does not exist` before the
   // migration has had a chance to run. Order is the whole content of this comment.
   try {
+    await ensureTestDatabase(url)
     await sql`SELECT 1`.execute(adminDb)
     reachable = true
   } catch {
     // Loud on purpose. A skipped integration suite that says nothing reads as a
     // green run, and "the isolation test passes" is an acceptance criterion.
     process.stderr.write(
-      `\n[database.test] No Postgres at ${url}. Run \`docker compose up -d postgres\`.\n` +
+      `\n[database.test] No Postgres at ${new URL(url).host}. Run \`docker compose up -d postgres\`.\n` +
         '[database.test] These assertions are the ones a mock cannot make. SKIPPED.\n\n',
     )
     return
   }
 
+  releaseDatabase = await claimTestDatabase(url)
   await migrateToLatest(adminDb)
   await sql`TRUNCATE users, sessions, budgets, processed_commands RESTART IDENTITY CASCADE`.execute(
     adminDb,
@@ -83,6 +87,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await pool.end().catch(() => undefined)
   await adminPool.end().catch(() => undefined)
+  await releaseDatabase()
 })
 
 /*
@@ -212,6 +217,49 @@ describe('the database, for real', () => {
     for (const row of rows.rows) {
       expect(row.relrowsecurity, `${row.relname} has RLS enabled`).toBe(true)
       expect(row.relforcerowsecurity, `${row.relname} FORCES RLS`).toBe(true)
+    }
+  })
+
+  run('hands out no connection that failed to become the restricted role', async () => {
+    // Without the role, the connection belongs to the owner and reads everybody.
+    const broken = createPool({ connectionString: url, max: 1, role: 'prumo_missing' })
+    try {
+      await expect(broken.query('SELECT 1')).rejects.toThrow(/SET ROLE prumo_missing/)
+    } finally {
+      await broken.end()
+    }
+  })
+
+  run('survives losing every connection, and opens new ones', async () => {
+    // What a Postgres restart looks like from here. One connection is idle and one
+    // is in the middle of a query; either used to be enough to end the process.
+    const lonely = createPool({
+      connectionString: url,
+      applicationName: 'prumo-test-lost',
+      max: 2,
+      role: APP_ROLE,
+    })
+    try {
+      await Promise.all([lonely.query('SELECT 1'), lonely.query('SELECT 1')])
+      const busy = lonely.query('SELECT pg_sleep(20)').then(
+        () => 'finished',
+        () => 'failed',
+      )
+      await sql`SELECT pg_sleep(0.2)`.execute(adminDb)
+      await sql`
+        SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+        WHERE application_name = 'prumo-test-lost'
+      `.execute(adminDb)
+      expect(await busy).toBe('failed')
+
+      // The two connections close in their own time, and a query that lands on one
+      // about to close fails like the busy one did. After both are gone, the next has
+      // to get a new one.
+      await vi.waitFor(() => expect(lonely.totalCount).toBe(0), { timeout: 5_000 })
+      const who = await lonely.query<{ role: string }>('SELECT current_user AS role')
+      expect(who.rows[0]?.role).toBe(APP_ROLE)
+    } finally {
+      await lonely.end()
     }
   })
 

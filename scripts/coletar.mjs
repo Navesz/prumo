@@ -11,7 +11,7 @@
 import { falCollector } from '../apps/server/dist/collectors/fal.js'
 import { openRouterCollector } from '../apps/server/dist/collectors/openrouter.js'
 import { deepInfraCollector } from '../apps/server/dist/collectors/deepinfra.js'
-import { createDb, createPool } from '../apps/server/dist/db/connection.js'
+import { createDb, createPool, unreachableDatabase } from '../apps/server/dist/db/connection.js'
 import { writeCatalog, catalogCounts } from '../apps/server/dist/db/catalog.js'
 
 const url = process.env.DATABASE_URL
@@ -38,6 +38,13 @@ const NO_MACHINE_READABLE_PRICE = [
   'novita',
   'segmind',
 ]
+
+// Before the first request: a run that cannot store what it reads should not ask three
+// companies for it.
+await catalogCounts(db).catch((error) => {
+  process.stderr.write(`${unreachableDatabase(error, url) ?? error.message}\n`)
+  process.exit(1)
+})
 
 try {
   let total = 0
