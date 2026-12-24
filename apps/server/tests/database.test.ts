@@ -6,6 +6,7 @@ import { APP_ROLE, createDb, createPool } from '../src/db/connection.js'
 import { migrateToLatest } from '../src/db/migrate.js'
 import { createUnitOfWork } from '../src/db/unit-of-work.js'
 import { createIds } from '../src/security/identity.js'
+import { claimTestDatabase } from './exclusive-database.js'
 
 /**
  * The tests a mock cannot do.
@@ -24,6 +25,7 @@ import { createIds } from '../src/security/identity.js'
 const url = process.env.DATABASE_URL_TEST ?? process.env.DATABASE_URL ?? ''
 
 let reachable = false
+let releaseDatabase = async (): Promise<void> => undefined
 
 // Same split as production: the admin pool owns the schema, the app pool runs as
 // the restricted role. Testing through a superuser connection would have proved
@@ -74,6 +76,7 @@ beforeAll(async () => {
     return
   }
 
+  releaseDatabase = await claimTestDatabase(url)
   await migrateToLatest(adminDb)
   await sql`TRUNCATE users, sessions, budgets, processed_commands RESTART IDENTITY CASCADE`.execute(
     adminDb,
@@ -83,6 +86,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await pool.end().catch(() => undefined)
   await adminPool.end().catch(() => undefined)
+  await releaseDatabase()
 })
 
 /*
