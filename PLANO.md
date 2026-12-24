@@ -3,14 +3,16 @@
 > Fio de prumo: a ferramenta que prova que a parede está reta.
 > Aqui, a que prova que o preço está certo — e que a imagem saiu pelo menor preço.
 
-**Estado:** **M0, M1 e M2 fechados. O índice de preço é uma página pública, lida uma
-vez por dia por um workflow, sem conta, sem chave e sem servidor.** Portão provado, Postgres de verdade, cofre com envelope
-AES-256-GCM e RLS de papel restrito, três coletores (fal, DeepInfra, OpenRouter)
-e 608 modelos no catálogo, 469 deles com o custo de uma imagem. **Nenhuma geração
-ainda** — é o próximo marco.
+**Estado em 24/12/2026:** **M0, M1 e M2 fechados. O índice de preço é uma página
+pública, lida uma vez por dia por um workflow, sem conta, sem chave e sem
+servidor.** Portão provado, Postgres de verdade, cofre com envelope AES-256-GCM e
+RLS de papel restrito, três coletores (fal, DeepInfra, OpenRouter) e 608 modelos no
+catálogo, 469 deles com o custo de uma imagem. **Nenhuma geração ainda** — é o
+próximo marco, o M3. O estado marco a marco está na seção 11.
 
 O `docker compose up` do M1 é provado no CI: o job `compose-smoke` roda os comandos
-do README, cria a conta, derruba o banco e restaura um backup.
+do README, enche o índice com respostas gravadas, cria a conta, derruba o banco e
+restaura um backup.
 
 O índice foi antecipado a pedido, fora da ordem da tabela abaixo (lá ele é M6):
 sem ver o preço de tudo, ninguém sabe de qual provedor vale a pena colar a chave.
@@ -440,10 +442,23 @@ nominal.
 
 ## 11. Marcos
 
+| Marco   | Estado em 24/12/2026 | O que prova, e o que ficou para trás                                                                                                                                                                                |
+| ------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **M0**  | ✅ fechado           | `verificar` e `portao` são obrigatórios em `main`. A varredura de segredo é a do `ferramental/`; o gitleaks da tabela abaixo não foi instalado                                                                      |
+| **M1**  | ✅ fechado           | Jobs `compose-smoke` e `dev-smoke`; isolamento entre contas em `database.test.ts`, contra um Postgres de verdade                                                                                                    |
+| **M2**  | ✅ fechado           | `vault.test.ts`, `credentials.test.ts`, `no-secret-in-log.test.ts`. Falta o comando que troca a KEK de uma instância: só a função que reembrulha uma linha existe. Sete dos treze provedores têm verificação barata |
+| **M3**  | ⬜ próximo           | O bloqueio 1 da seção 14 vem antes da tela de gasto                                                                                                                                                                 |
+| **M4**  | ⬜                   |                                                                                                                                                                                                                     |
+| **M5**  | ⬜                   |                                                                                                                                                                                                                     |
+| **M6**  | parte, adiantada     | Três provedores lidos por dia, com fórmula, fonte, data e método, e a página pública ([ADR 0017](adr/0017-the-index-is-public-before-the-studio.md)). Faltam dez provedores                                         |
+| **M7+** | ⬜                   |                                                                                                                                                                                                                     |
+
+O que cada marco entrega, na ordem original:
+
 | #      | Marco                                                        | Pronto quando                                                                                                                                                                                                                                                                                                                     | Depende |
 | ------ | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | **M0** | Fundação e portão                                            | `npm run verificar` nasce **completo** (instruções · formato · tipos · lint · fronteiras · testes · build) em < 2 min; branch protection ligada; gitleaks e Dependabot ativos; escafolding OSS do openkartline. **Prova de aceite: um erro plantado reprova no CI e uma violação de fronteira plantada reprova no depcruise**     | —       |
-| **M1** | Esqueleto vertical vazio                                     | `docker compose up -d` em 3 comandos; migração no boot sob advisory lock; **o boot recusa subir nomeando a variável faltante**; contrato ts-rest tipando as duas pontas com validação de resposta ligada; RLS ligada; **teste de isolamento passa — A não alcança nada do B**                                                     | M0      |
+| **M1** | Esqueleto vertical vazio                                     | `docker compose up -d` em 3 comandos; migração no boot sob advisory lock; **o boot recusa subir nomeando a variável faltante**; contrato oRPC tipando as duas pontas com validação de resposta ligada; RLS ligada; **teste de isolamento passa — A não alcança nada do B**                                                        | M0      |
 | **M2** | Cofre de chaves                                              | Chave colada, cifrada, e verificada por chamada barata ao provedor. Nunca volta na resposta. **Grep no log reprova se achar o prefixo da chave.** Rewrap escrito e testado antes de precisar                                                                                                                                      | M1      |
 | **M3** | **ESTÚDIO — uma imagem, um modelo, com o dinheiro fechando** | Prompt → custo na tela → clique → imagem, com o custo real descontado do teto e no extrato. Atravessa contrato → domínio → transação → reserva → tarefa → adaptador → ingestão → liquidação → SSE → tela. **Inclui o caminho em que o provedor falha depois de cobrar.** Prova: dois lotes disputando o último centavo — um vence | M2      |
 | **M4** | **FAN-OUT**                                                  | N rotas numa transação; slots limitando e aprendendo com 429; fila EDF; cancelar uma não cancela as outras; `duvida_de_cobranca` com tela; 3 provedores cobrindo os três modos de custo (fal, Replicate, Runware). Provas: dois workers no mesmo slot, dois na mesma tarefa, webhook duplicado                                    | M3      |
@@ -516,11 +531,11 @@ delas.
 
 1. **Como se contabiliza um job que falhou depois de o provedor cobrar?** Enquanto
    não decidido, ninguém escreve tela de gasto.
-2. **A galeria guarda bytes para sempre ou expira?** Retenção decidida depois da
-   primeira gravação vira migração de dado grande — e é a política de custo.
-3. **Volume esperado, em ordem de grandeza.** Se forem três imagens por dia de uma
-   pessoa só — o cenário mais provável nos primeiros seis meses — slots, EDF e
-   backpressure são resposta para um problema que não existe.
+2. ~~A galeria guarda bytes para sempre ou expira?~~ Respondido no
+   [ADR 0010](adr/0010-assumed-scale-and-retention.md): guarda até o dono apagar.
+3. ~~Volume esperado, em ordem de grandeza.~~ Respondido no mesmo ADR, como
+   suposição e com os números que a derrubam: 5 a 20 usuários e algumas centenas de
+   gerações por dia.
 4. **Preços de infraestrutura** (~R$ 30/mês parado) são ordem de grandeza, não
    fato conferido. Reconferir antes de entrar no README.
 

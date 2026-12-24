@@ -1,7 +1,12 @@
 # Esquema do banco — Prumo
 
-> Decidido em 24/08/2026. **Nenhuma migration escrita ainda** — este documento é a
-> fonte da primeira. PostgreSQL 17. Dinheiro em nano-USD inteiro (bigint, 1 = 1e-9 USD).
+> Decidido em 24/08/2026. PostgreSQL 17. Dinheiro em nano-USD inteiro (bigint, 1 = 1e-9 USD).
+>
+> **Nove das 21 existem** nas migrations, em 24/12/2026, com nome em inglês: `users` (01),
+> `sessions` (02), `provider_credential` (03), `provider` (04), `model` (05), `price` (06),
+> `budgets` (07), `processed_commands` (15) e `credential_event` (17). Onde a migration e este
+> documento discordam, vale a migration. As outras doze são desenho, e o nome em inglês das
+> principais está no [ADR 0001](../adr/0001-english-as-repository-language.md).
 >
 > Toda linha marcada 🧪: decidida, não medida.
 
