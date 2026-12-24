@@ -14,6 +14,7 @@
 import { collectInto } from '../apps/server/dist/collectors/run.js'
 import { catalogCounts } from '../apps/server/dist/db/catalog.js'
 import { createDb, createPool, unreachableDatabase } from '../apps/server/dist/db/connection.js'
+import { UNREAD_PROVIDERS } from '../packages/catalog/dist/index.js'
 
 const url = process.env.DATABASE_URL
 if (!url) {
@@ -23,20 +24,6 @@ if (!url) {
 
 const pool = createPool({ connectionString: url, applicationName: 'prumo-collector', max: 2 })
 const db = createDb(pool)
-
-// Named so the report can say what is missing rather than leaving a gap.
-const NO_MACHINE_READABLE_PRICE = [
-  'replicate',
-  'runware',
-  'bfl',
-  'openai',
-  'google',
-  'kie',
-  'wavespeed',
-  'together',
-  'novita',
-  'segmind',
-]
 
 const WITHOUT_A_PRICE = {
   billed_per_token: 'billed per token',
@@ -83,7 +70,7 @@ try {
   const counts = await catalogCounts(db)
   process.stdout.write(`\ncatalogue: ${counts.models} models, ${counts.prices} current prices\n`)
   process.stdout.write(
-    `no machine-readable price yet: ${NO_MACHINE_READABLE_PRICE.join(', ')}\n` +
+    `no machine-readable price yet: ${UNREAD_PROVIDERS.map((p) => p.id).join(', ')}\n` +
       'Those arrive by hand, through a pull request carrying the source URL and the date.\n',
   )
 } finally {

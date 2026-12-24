@@ -1,5 +1,4 @@
-import type { SizeTier } from '../domain/pricing.js'
-import { PIXELS_PER_MEGAPIXEL } from '../domain/pricing.js'
+import { PIXELS_PER_MEGAPIXEL, type SizeTier } from '@prumo/catalog'
 import type {
   CollectedModel,
   CollectedPrice,
@@ -136,6 +135,8 @@ export const deepInfraCollector: Collector = {
         source,
         collectedAt: now,
         method: passedThrough ? 'doc' : 'api',
+        // Past ones were skipped above, so what is left is a date still to come.
+        retiresAt: typeof raw.deprecated === 'number' ? new Date(raw.deprecated * 1000) : undefined,
       })
     }
 

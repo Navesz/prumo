@@ -1,3 +1,4 @@
+import { formulaToJson, sameFormula } from '@prumo/catalog'
 import { sql } from 'kysely'
 import { isUnpriced, type CollectedModel } from '../collectors/index.js'
 import type { Db } from './connection.js'
@@ -14,62 +15,6 @@ import type { Db } from './connection.js'
  * Runs as the OWNER, on the migration pool. `prumo_app` has SELECT on these
  * tables and nothing else.
  */
-/**
- * A formula carries nano-USD as bigint, and `JSON.stringify` refuses bigint
- * outright — so it has to become a decimal string on the way into jsonb and a
- * bigint again on the way out. Doing it here, at the database boundary, is what
- * keeps every layer above this file working in integers.
- */
-function formulaToJson(formula: unknown): unknown {
-  if (formula === null || formula === undefined) return null
-  return JSON.parse(
-    JSON.stringify(formula, (_key, value: unknown) =>
-      typeof value === 'bigint' ? value.toString(10) : value,
-    ),
-  )
-}
-
-/**
- * The other half. `nano`, and every key ending in `Nano`, holds money and comes back as
- * bigint, at any depth: a price list by size keeps its amounts inside an array.
- */
-export function formulaFromJson(stored: unknown): unknown {
-  if (stored === null || stored === undefined) return null
-  if (Array.isArray(stored)) return stored.map(formulaFromJson)
-  if (typeof stored !== 'object') return stored
-
-  return Object.fromEntries(
-    Object.entries(stored).map(([key, value]) => [
-      key,
-      /^nano$|Nano$/.test(key) && typeof value === 'string'
-        ? BigInt(value)
-        : formulaFromJson(value),
-    ]),
-  )
-}
-
-/**
- * Whether a stored formula and a collected one are the same price.
- *
- * jsonb does not keep the order keys were written in, so comparing the two as text says
- * "different" about the same formula. Every collection would then close the row and open
- * an identical one, and the history would fill with changes that never happened.
- */
-export function sameFormula(stored: unknown, collected: unknown): boolean {
-  const ordered = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(ordered)
-    if (value === null || typeof value !== 'object') return value
-    return Object.fromEntries(
-      Object.entries(value)
-        .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([key, inner]) => [key, ordered(inner)]),
-    )
-  }
-  return (
-    JSON.stringify(ordered(stored ?? null)) === JSON.stringify(ordered(formulaToJson(collected)))
-  )
-}
-
 export interface CatalogWriteResult {
   readonly models: number
   readonly pricesOpened: number
@@ -105,6 +50,7 @@ export async function writeCatalog(
         thumbnail_url: item.thumbnailUrl ?? null,
         description: item.description ?? null,
         last_seen_at: item.collectedAt,
+        retires_at: item.retiresAt ?? null,
         unpriced_reason: missing?.reason ?? null,
         unpriced_detail: missing?.detail ?? null,
         unpriced_source: missing ? item.source : null,
@@ -121,6 +67,7 @@ export async function writeCatalog(
           active: true,
           discontinued_at: null,
           last_seen_at: item.collectedAt,
+          retires_at: item.retiresAt ?? null,
           unpriced_reason: missing?.reason ?? null,
           unpriced_detail: missing?.detail ?? null,
           unpriced_source: missing ? item.source : null,

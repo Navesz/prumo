@@ -16,6 +16,7 @@
     "@orpc/client": "^1.17.4",
     "@orpc/openapi-client": "^1.17.4",
     "@orpc/tanstack-query": "^1.17.4",
+    "@prumo/catalog": "*",
     "@prumo/contract": "*",
     "@tanstack/react-query": "^5.108.9",
     "class-variance-authority": "^0.7.1",

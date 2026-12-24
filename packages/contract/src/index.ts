@@ -207,7 +207,7 @@ export type Contract = typeof contract
 
 export const version = {
   /** Bumped by hand when the contract changes in a way clients must notice. */
-  contract: '0.3.0',
+  contract: '0.4.0',
   releasedAt: '2026-12-24' satisfies string,
 } as const
 

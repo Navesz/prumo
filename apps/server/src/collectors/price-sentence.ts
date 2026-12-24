@@ -1,4 +1,4 @@
-import { costPerImage, PIXELS_PER_MEGAPIXEL, type SizeTier } from '../domain/pricing.js'
+import { costPerImage, PIXELS_PER_MEGAPIXEL, type SizeTier } from '@prumo/catalog'
 import { usdToNano, type CollectedPrice, type Unpriced } from './index.js'
 
 /**

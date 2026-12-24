@@ -9,7 +9,7 @@
  * twice. An external effect has no rollback.
  */
 
-import type { NoCostReason } from '../domain/pricing.js'
+import type { CatalogModel } from '@prumo/catalog'
 
 export interface Clock {
   now(): Date
@@ -292,35 +292,10 @@ export interface CredentialVerifier {
 
 // --- M3: the price index --------------------------------------------------------
 
-export interface CatalogRow {
-  readonly modelId: string
-  readonly provider: string
+/** A route as the collector left it, with the two things only the database knows. */
+export interface CatalogRow extends CatalogModel {
   readonly providerName: string
-  readonly name: string
   readonly family: string | null
-  readonly tasks: readonly string[]
-  readonly watermark: 'synthid' | 'none' | 'unknown'
-  readonly thumbnailUrl: string | null
-  /** Null when the last collection found nothing to compare. `unpriced` says why. */
-  readonly price: {
-    readonly basis: string
-    readonly unitNano: bigint
-    readonly tokensPerImage: number | null
-    readonly formula: unknown
-    readonly source: string
-    readonly collectedAt: Date
-    readonly method: 'doc' | 'api' | 'measured' | 'estimated'
-    readonly note: string | null
-    readonly mode: string | null
-    readonly inputImageNano: bigint | null
-  } | null
-  readonly unpriced: {
-    readonly reason: NoCostReason
-    readonly detail: string
-    /** The page that was read, and when. */
-    readonly source: string | null
-    readonly readAt: Date
-  }
 }
 
 export interface CatalogRepo {

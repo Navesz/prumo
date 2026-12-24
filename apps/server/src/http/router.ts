@@ -1,4 +1,5 @@
 import { implement } from '@orpc/server'
+import { modelId, priceToJson, UNREAD_PROVIDERS } from '@prumo/catalog'
 import { contract, type PublicUser } from '@prumo/contract'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { Auth } from '../app/auth.js'
@@ -92,42 +93,36 @@ const catalogIndex = os.catalog.index.handler(async ({ input, context }) => {
   return {
     target: { width: input.width, height: input.height, steps: input.steps ?? null },
     entries: entries.map((entry) => ({
-      modelId: entry.modelId,
-      modelKey: entry.modelKey,
-      modelLabel: entry.modelLabel,
-      maker: entry.maker,
-      matchedBy: entry.matchedBy,
+      modelId: modelId(entry),
+      endpoint: entry.endpoint,
+      modelKey: entry.identity.key,
+      modelLabel: entry.identity.label,
+      maker: entry.identity.maker,
+      matchedBy: entry.identity.matchedBy,
       provider: entry.provider,
       providerName: entry.providerName,
       name: entry.name,
       family: entry.family,
       tasks: [...entry.tasks],
       watermark: entry.watermark,
-      costNanoUsd: entry.costNano === null ? null : formatNano(entry.costNano),
-      explanation: entry.explanation,
-      basis: entry.basis,
+      license: entry.license,
+      price: entry.price && priceToJson(entry.price),
+      costNanoUsd: entry.cost.comparable ? formatNano(entry.cost.nano) : null,
+      explanation: entry.cost.comparable ? entry.cost.explanation : entry.cost.reason,
+      basis: entry.price?.basis ?? null,
       source: entry.source,
-      collectedAt: entry.collectedAt ? entry.collectedAt.toISOString() : null,
+      collectedAt: entry.collectedAt.toISOString(),
       method: entry.method,
+      priceSince: entry.priceSince?.toISOString() ?? null,
+      retiresAt: entry.retiresAt?.toISOString() ?? null,
       fresh: entry.fresh,
       note: entry.note,
-      noCostReason: entry.noCostReason,
-      assumes: entry.assumes,
+      noCostReason: entry.cost.comparable ? null : entry.cost.code,
+      assumes: entry.cost.comparable ? entry.cost.assumes : null,
     })),
     // Named rather than hidden. A list that shows only what is easy to collect
     // reads as "these are all the prices there are".
-    providersWithoutMachineReadablePrices: [
-      'replicate',
-      'runware',
-      'bfl',
-      'openai',
-      'google',
-      'kie',
-      'wavespeed',
-      'together',
-      'novita',
-      'segmind',
-    ],
+    providersWithoutMachineReadablePrices: UNREAD_PROVIDERS.map((provider) => provider.id),
   }
 })
 

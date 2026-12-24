@@ -32,6 +32,14 @@ module.exports = {
       to: { path: '^(apps/server/src/(app|db|http|security|providers|storage|vault)|packages)' },
     },
     {
+      name: 'catalog-is-pure',
+      severity: 'error',
+      comment:
+        'packages/catalog is the arithmetic and the file format that the server, the collectors and the browser share. No npm package, no core module, nothing from the rest of the repository: whatever it imported would travel into the page, and a price would depend on something other than its own numbers.',
+      from: { path: '^packages/catalog/src' },
+      to: { pathNot: '^packages/catalog/src' },
+    },
+    {
       name: 'app-has-no-io',
       severity: 'error',
       comment:

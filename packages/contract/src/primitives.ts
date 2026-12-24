@@ -170,6 +170,62 @@ export const noCostReason = z.enum([
 export type NoCostReason = z.infer<typeof noCostReason>
 
 /**
+ * A price as the provider states it, before any size is applied.
+ *
+ * With it a client can work the cost out again for another size, step count or volume
+ * without asking again: `@prumo/catalog` has the arithmetic, and `catalog.json` uses the
+ * same shape. Every amount is in nano-USD.
+ */
+export const priceFormula = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('linear_in_megapixels_and_steps'),
+    baseNano: nanoUsd,
+    referenceSteps: z.number(),
+  }),
+  z.object({
+    kind: z.literal('first_megapixel_then_rest'),
+    firstNano: nanoUsd,
+    perExtraMegapixelNano: nanoUsd,
+    roundedUp: z.boolean().optional(),
+  }),
+  z.object({ kind: z.literal('started_megapixels'), perMegapixelNano: nanoUsd }),
+  z.object({
+    kind: z.literal('by_size'),
+    tiers: z
+      .array(
+        z.object({
+          upToPixels: z.number().nullable(),
+          fromPixels: z.number().optional(),
+          nano: nanoUsd,
+        }),
+      )
+      .readonly(),
+  }),
+  z.object({
+    kind: z.literal('multiplied_above_resolution'),
+    baseNano: nanoUsd,
+    abovePixels: z.number(),
+    multiplier: z.number(),
+  }),
+])
+
+export const statedPrice = z.object({
+  basis: z.enum([
+    'per_image',
+    'per_megapixel',
+    'per_step',
+    'per_second',
+    'per_output_token',
+    'formula',
+  ]),
+  unitNano: nanoUsd,
+  formula: priceFormula.optional(),
+  tokensPerImage: z.number().optional(),
+  mode: z.string().optional(),
+  inputImageNano: nanoUsd.optional(),
+})
+
+/**
  * One row of the price index.
  *
  * `costNanoUsd` is null when the price cannot honestly be compared — a
@@ -178,15 +234,16 @@ export type NoCostReason = z.infer<typeof noCostReason>
  * a price table is read as "free" or as a bug.
  */
 export const indexEntry = z.object({
+  /** `provider:endpoint`. */
   modelId: z.string(),
+  endpoint: z.string(),
   /**
-   * Identidade do modelo atravessando provedores.
+   * The same model across providers.
    *
-   * `FLUX.1 [schnell]` no fal e `black-forest-labs/FLUX-1-schnell` na DeepInfra
-   * sao os mesmos pesos, e sem esta chave a tela nao consegue mostrar a unica
-   * coisa que o produto existe para mostrar: o mesmo modelo custando precos
-   * diferentes. `matchedBy: 'unresolved'` e resposta legitima — o modelo fica com
-   * a linha dele, que nunca esta errado.
+   * `FLUX.1 [schnell]` at fal and `black-forest-labs/FLUX-1-schnell` at DeepInfra are the
+   * same weights, and without this key no screen can show the one thing this index is for:
+   * one model at two prices. `matchedBy: 'unresolved'` is a good answer too. The model
+   * then keeps a row of its own, which is never wrong.
    */
   modelKey: z.string(),
   modelLabel: z.string(),
@@ -198,12 +255,19 @@ export const indexEntry = z.object({
   family: z.string().nullable(),
   tasks: z.array(z.string()),
   watermark: z.enum(['synthid', 'none', 'unknown']),
+  license: z.string().nullable(),
+  /** What the cost below was worked out from. Null exactly when nothing was read. */
+  price: statedPrice.nullable(),
   costNanoUsd: nanoUsd.nullable(),
   explanation: z.string(),
   basis: z.string().nullable(),
   source: z.string().nullable(),
   collectedAt: timestamp.nullable(),
   method: z.string().nullable(),
+  /** The first reading that found this same price. */
+  priceSince: timestamp.nullable(),
+  /** The day the provider says it stops serving this route. */
+  retiresAt: timestamp.nullable(),
   /** Above thirty days old a price leaves the ranking instead of aging into a lie. */
   fresh: z.boolean(),
   note: z.string().nullable(),

@@ -1,3 +1,4 @@
+import { costPerImage, REFERENCE_TARGET } from '@prumo/catalog'
 import { describe, expect, it } from 'vitest'
 import { deepInfraCollector, parsePricing } from '../src/collectors/deepinfra.js'
 import { falCollector, readPricePage } from '../src/collectors/fal.js'
@@ -12,7 +13,6 @@ import {
 import { openRouterCollector } from '../src/collectors/openrouter.js'
 import { KNOWN_WORDINGS, readPriceSentence } from '../src/collectors/price-sentence.js'
 import { judge } from '../src/collectors/verdict.js'
-import { costPerImage, REFERENCE_TARGET } from '../src/domain/pricing.js'
 import { deepInfra, pricePages, recorded, sentences } from './recorded-providers.js'
 
 /**

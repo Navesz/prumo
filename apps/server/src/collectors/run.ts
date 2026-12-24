@@ -2,7 +2,7 @@ import { markMissing, pricedModels, writeCatalog, type CatalogWriteResult } from
 import type { Db } from '../db/connection.js'
 import { deepInfraCollector } from './deepinfra.js'
 import { falCollector } from './fal.js'
-import { isUnpriced, type Collector, type Unpriced } from './index.js'
+import { countReasons, type Collector, type Unpriced } from './index.js'
 import { openRouterCollector } from './openrouter.js'
 import { judge } from './verdict.js'
 
@@ -47,14 +47,10 @@ export async function* collectInto(
     const { models, errors } = await collector.collect(fetchImpl, startedAt)
     const verdict = judge({ provider, models, errors }, await pricedModels(db, provider))
 
-    const reasons = new Map<Unpriced['reason'], number>()
-    for (const { price } of models) {
-      if (isUnpriced(price)) reasons.set(price.reason, (reasons.get(price.reason) ?? 0) + 1)
-    }
     const report = {
       provider,
       models: models.length,
-      unpriced: [...reasons].sort(([, a], [, b]) => b - a),
+      unpriced: countReasons(models),
       errors,
     }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { identifyModel, knownFamilies } from '../src/domain/model-identity.js'
+import { identifyModel, knownFamilies } from '../src/model-identity.js'
 
 /**
  * The tests that decide whether the price comparison is trustworthy.

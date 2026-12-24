@@ -187,6 +187,8 @@ export interface ModelTable {
   discontinued_at: Timestamp | null
   first_seen_at: DefaultedTimestamp
   last_seen_at: DefaultedTimestamp
+  /** The day the provider says it stops serving the route. */
+  retires_at: Timestamp | null
   /** Set exactly when the last collection found no price to compare. */
   unpriced_reason: UnpricedReason | null
   unpriced_detail: string | null

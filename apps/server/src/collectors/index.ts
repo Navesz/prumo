@@ -1,4 +1,4 @@
-import type { NoCostReason, PriceBasis, PriceFormula } from '../domain/pricing.js'
+import type { CollectionMethod, PriceBasis, PriceFormula, UnpricedReason } from '@prumo/catalog'
 
 /**
  * Where a price comes from.
@@ -34,7 +34,7 @@ export interface CollectedPrice {
  * a missing price always says which kind of missing it is.
  */
 export interface Unpriced {
-  readonly reason: Exclude<NoCostReason, 'size_not_offered'>
+  readonly reason: UnpricedReason
   /** One sentence for a person, without a trailing period. */
   readonly detail: string
 }
@@ -56,7 +56,20 @@ export interface CollectedModel {
   readonly price: CollectedPrice | Unpriced
   readonly source: string
   readonly collectedAt: Date
-  readonly method: 'doc' | 'api' | 'measured' | 'estimated'
+  readonly method: CollectionMethod
+  /** The day the provider says it stops serving the route. */
+  readonly retiresAt?: Date | undefined
+}
+
+/** Models without a price to compare, by reason, most common first. */
+export function countReasons(
+  models: readonly CollectedModel[],
+): Array<readonly [Unpriced['reason'], number]> {
+  const reasons = new Map<Unpriced['reason'], number>()
+  for (const { price } of models) {
+    if (isUnpriced(price)) reasons.set(price.reason, (reasons.get(price.reason) ?? 0) + 1)
+  }
+  return [...reasons].sort(([, a], [, b]) => b - a)
 }
 
 export interface CollectorResult {

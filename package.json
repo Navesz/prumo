@@ -21,8 +21,8 @@
   ],
   "scripts": {
     "dev": "node --env-file-if-exists=.env scripts/dev.mjs",
-    "dev:web": "tsc -b packages/contract && npm run dev --workspace @prumo/web",
-    "build": "npm run build --workspace @prumo/contract && npm run build --workspace @prumo/web && npm run build --workspace @prumo/server",
+    "dev:web": "tsc -b packages/catalog packages/contract && npm run dev --workspace @prumo/web",
+    "build": "npm run build --workspace @prumo/catalog && npm run build --workspace @prumo/contract && npm run build --workspace @prumo/web && npm run build --workspace @prumo/server",
     "instrucoes": "node .ai/gerar.mjs --verificar",
     "formato": "prettier --check .",
     "formato:corrigir": "prettier --write .",

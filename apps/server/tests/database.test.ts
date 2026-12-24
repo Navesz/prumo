@@ -1,3 +1,4 @@
+import { modelId } from '@prumo/catalog'
 import { sql } from 'kysely'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createBudgets } from '../src/app/budgets.js'
@@ -347,7 +348,15 @@ describe('the database, for real', () => {
 
 describe('the stored price index', () => {
   const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000)
-  const index = async () => createCatalog({ uow, clock }).index()
+  const index = async () =>
+    (await createCatalog({ uow, clock }).index()).map(({ cost, ...offer }) => ({
+      ...offer,
+      modelId: modelId(offer),
+      costNano: cost.comparable ? cost.nano : null,
+      assumes: cost.comparable ? cost.assumes : null,
+      noCostReason: cost.comparable ? null : cost.code,
+      explanation: cost.comparable ? cost.explanation : cost.reason,
+    }))
 
   const collected = (
     endpointId: string,
@@ -465,6 +474,11 @@ describe('the stored price index', () => {
     expect(entries.get('fal:fal-ai/nano-banana-2')).toBe(80_000_000n)
     expect(entries.get('fal:fal-ai/flux-2/klein/9b/edit')).toBe(22_000_000n)
     expect(entries.get('openrouter:google/gemini-3.1-flash-image')).toBeNull()
+
+    // DeepInfra's list already carries the day it stops serving this one.
+    const dev = (await index()).find((e) => e.endpoint === 'black-forest-labs/FLUX-1-dev')
+    expect(dev?.retiresAt).toEqual(new Date('2027-01-31T15:00:00Z'))
+    expect(dev?.priceSince).toEqual(recordedOn)
 
     const second = await collectAll(recorded, nextDay)
     for (const { stored } of Object.values(second)) {

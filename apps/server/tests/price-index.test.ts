@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { costPerImage, formulaFromJson, sameFormula, type PriceRecord } from '@prumo/catalog'
 import { createCatalog, type CatalogDeps } from '../src/app/catalog.js'
 import type { CatalogRow } from '../src/app/ports.js'
-import { formulaFromJson, sameFormula } from '../src/db/catalog.js'
-import { costPerImage, type PriceRecord } from '../src/domain/pricing.js'
 
 /**
  * From a stored price to a row of the index.
@@ -11,33 +10,26 @@ import { costPerImage, type PriceRecord } from '../src/domain/pricing.js'
 const NOW = new Date('2026-12-24T12:00:00Z')
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000)
 
-type Price = NonNullable<CatalogRow['price']>
-
-function row(modelId: string, price: Partial<Price> | null, more: Partial<CatalogRow> = {}) {
-  const provider = modelId.split(':')[0] ?? ''
+function row(route: string, price: Partial<PriceRecord> | null, more: Partial<CatalogRow> = {}) {
+  const provider = route.split(':')[0] ?? ''
+  const endpoint = route.slice(provider.length + 1)
   const whole: CatalogRow = {
-    modelId,
     provider,
     providerName: provider,
-    name: modelId.slice(provider.length + 1),
+    endpoint,
+    name: endpoint,
     family: null,
     tasks: ['text-to-image'],
     watermark: 'unknown',
-    thumbnailUrl: null,
-    price: price && {
-      basis: 'per_image',
-      unitNano: 10_000_000n,
-      tokensPerImage: null,
-      formula: null,
-      source: 'https://example.com/price',
-      collectedAt: NOW,
-      method: 'api',
-      note: null,
-      mode: null,
-      inputImageNano: null,
-      ...price,
-    },
-    unpriced: { reason: 'not_verified', detail: 'x', source: null, readAt: NOW },
+    license: null,
+    price: price && { basis: 'per_image', unitNano: 10_000_000n, ...price },
+    unpriced: price ? null : { reason: 'not_verified', detail: 'x' },
+    note: null,
+    source: 'https://example.com/price',
+    collectedAt: NOW,
+    method: price ? 'api' : null,
+    priceSince: null,
+    retiresAt: null,
     ...more,
   }
   return whole
@@ -55,9 +47,9 @@ const index = (rows: CatalogRow[], target?: { width: number; height: number; ste
 describe('the order of the index', () => {
   it('puts a price older than thirty days after every fresh one', async () => {
     const entries = await index([
-      row('fal:a/stale-and-cheap', { unitNano: 1_000_000n, collectedAt: daysAgo(31) }),
+      row('fal:a/stale-and-cheap', { unitNano: 1_000_000n }, { collectedAt: daysAgo(31) }),
       row('fal:a/none', null),
-      row('fal:a/fresh-and-dear', { unitNano: 9_000_000n, collectedAt: daysAgo(30) }),
+      row('fal:a/fresh-and-dear', { unitNano: 9_000_000n }, { collectedAt: daysAgo(30) }),
     ])
     expect(entries.map((e) => [e.name, e.fresh])).toEqual([
       ['a/fresh-and-dear', true],
@@ -66,6 +58,9 @@ describe('the order of the index', () => {
     ])
   })
 })
+
+const numbers = ({ identity, cost }: Awaited<ReturnType<typeof index>>[number]) =>
+  cost.comparable ? [identity.key, cost.nano, cost.assumes.steps] : [identity.key, null, null]
 
 describe('what a row says about its number', () => {
   const schnell = row('deepinfra:black-forest-labs/FLUX-1-schnell', {
@@ -89,7 +84,7 @@ describe('what a row says about its number', () => {
 
   it('runs each model at its own step count, and says which', async () => {
     const entries = await index([dev, schnell])
-    expect(entries.map((e) => [e.modelKey, e.costNano, e.assumes?.steps])).toEqual([
+    expect(entries.map(numbers)).toEqual([
       ['flux.1-schnell', 2_000_000n, 4],
       ['flux.1-dev', 9_000_000n, 25],
     ])
@@ -97,32 +92,27 @@ describe('what a row says about its number', () => {
 
   it('applies one count to all of them when it is asked for', async () => {
     const entries = await index([dev, schnell], { width: 1024, height: 1024, steps: 10 })
-    expect(entries.map((e) => [e.modelKey, e.costNano, e.assumes?.steps])).toEqual([
+    expect(entries.map(numbers)).toEqual([
       ['flux.1-dev', 3_600_000n, 10],
       ['flux.1-schnell', 5_000_000n, 10],
     ])
   })
 
   it('shows no price for a step-billed model whose usual count nobody recorded', async () => {
-    const [entry] = await index([{ ...schnell, name: 'acme/unknown', modelId: 'deepinfra:acme/x' }])
-    expect(entry).toMatchObject({ costNano: null, noCostReason: 'not_verified', assumes: null })
+    const [entry] = await index([{ ...schnell, name: 'acme/unknown', endpoint: 'acme/x' }])
+    expect(entry?.cost).toMatchObject({ comparable: false, code: 'not_verified' })
   })
 
   it('repeats the reason the collector wrote, with the page it read', async () => {
     const [entry] = await index([
       row('fal:a/b', null, {
-        unpriced: {
-          reason: 'billed_by_time',
-          detail: 'billed per second',
-          source: 'https://fal.ai/models/a/b/llms.txt',
-          readAt: daysAgo(1),
-        },
+        unpriced: { reason: 'billed_by_time', detail: 'billed per second' },
+        source: 'https://fal.ai/models/a/b/llms.txt',
+        collectedAt: daysAgo(1),
       }),
     ])
     expect(entry).toMatchObject({
-      costNano: null,
-      noCostReason: 'billed_by_time',
-      explanation: 'billed per second',
+      cost: { comparable: false, code: 'billed_by_time', reason: 'billed per second' },
       source: 'https://fal.ai/models/a/b/llms.txt',
       collectedAt: daysAgo(1),
     })
@@ -132,7 +122,7 @@ describe('what a row says about its number', () => {
     const [entry] = await index([
       row('fal:fal-ai/flux-2/klein/4b', {}, { name: 'FLUX.2 [klein] 4B' }),
     ])
-    expect(entry?.modelKey).toBe('flux.2-klein-4b')
+    expect(entry?.identity.key).toBe('flux.2-klein-4b')
   })
 })
 

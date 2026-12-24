@@ -5,6 +5,7 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /app
 
 COPY package.json package-lock.json* ./
+COPY packages/catalog/package.json packages/catalog/
 COPY packages/contract/package.json packages/contract/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
@@ -18,14 +19,17 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 COPY package.json package-lock.json* ./
+COPY packages/catalog/package.json packages/catalog/
 COPY packages/contract/package.json packages/contract/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 # Only what the server needs to run. The page is already built, so React and the
 # rest of the browser packages would be dead weight here.
-RUN npm ci --omit=dev --workspace @prumo/contract --workspace @prumo/server \
+RUN npm ci --omit=dev \
+    --workspace @prumo/catalog --workspace @prumo/contract --workspace @prumo/server \
   && npm cache clean --force
 
+COPY --from=build /app/packages/catalog/dist packages/catalog/dist
 COPY --from=build /app/packages/contract/dist packages/contract/dist
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/apps/web/dist apps/web/dist
