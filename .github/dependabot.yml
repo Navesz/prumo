@@ -8,6 +8,10 @@ updates:
   # needing the full `verificar` run, and the reviewer stops reading them —
   # which is how a malicious version lands with a green check and a rubber
   # stamp. Fewer, larger PRs are read.
+  #
+  # A group covers version updates only, unless it says otherwise. Without the
+  # `security` group below, each advisory opened a pull request of its own: 19
+  # of the 23 that were open on 2026-12-24 were that.
   - package-ecosystem: npm
     directory: '/'
     schedule:
@@ -16,6 +20,12 @@ updates:
       time: '06:00'
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    # A release has to be public for a week before it is proposed. Most malicious
+    # versions are found and pulled within days, and this repository holds other
+    # people's paid API keys. Security fixes are not delayed: GitHub applies the
+    # cooldown to version updates only.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: 'chore(deps)'
       prefix-development: 'chore(deps-dev)'
@@ -25,7 +35,15 @@ updates:
     # dependency; the transitive case is caught by dependency-review.yml.
     ignore:
       - dependency-name: axios
+      # The types follow the runtime, and the runtime is Node 24 (.node-version
+      # and `engines`). Types for a newer Node accept calls that do not exist when
+      # the server runs. Remove this in the pull request that moves Node itself.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
+      security:
+        applies-to: security-updates
+        patterns: ['*']
       runtime:
         dependency-type: production
         update-types: ['minor', 'patch']
@@ -52,7 +70,9 @@ updates:
       actions:
         patterns: ['*']
 
-  # Docker images in compose are not covered here yet: docker compose files are
-  # only picked up by the `docker-compose` ecosystem, and the compose file does
-  # not exist until M1. Add it in the same PR that adds the file, or the
-  # postgres:17-alpine pin ages without anyone watching it.
+  # No `docker` or `docker-compose` entry, on purpose. `node:24-bookworm-slim` and
+  # `postgres:17-alpine` name a major version and nothing else, so a rebuild or a
+  # `docker compose pull` already brings the patches, and the only update left to
+  # propose is the next major. Neither can be merged from a bot pull request: Node
+  # moves together with .node-version, `engines` and @types/node, and a new
+  # Postgres major does not open the data directory of the previous one.
