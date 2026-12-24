@@ -128,9 +128,9 @@ silêncio, que é por que estão escritas.
 10. **Nada é "pronto" antes de estar no storage do Prumo.** A URL da BFL expira
     em 10 minutos, a da Replicate em 1 hora, e o registro some junto.
 11. **Idioma: código, API, commits, issues e documentação em inglês.** Português
-    só em `PLANO.md`, `PROXIMOS-PASSOS.md`, `docs/ESQUEMA.md`, `docs/PROVEDORES.md`,
-    `README.pt-BR.md`, `.ai/` e `ferramental/` (vendorizado). As tabelas do
-    `docs/ESQUEMA.md` têm nome em inglês no banco: `adr/0001`.
+    só em `PLANO.md`, `docs/ESQUEMA.md`, `docs/PROVEDORES.md`, `README.pt-BR.md`,
+    `.ai/` e `ferramental/` (vendorizado). As tabelas do `docs/ESQUEMA.md` têm nome
+    em inglês no banco: `adr/0001`.
 12. **Nome que a ferramenta não reconhece desliga a ferramenta em silêncio.**
     `usarComando` fez a regra `rules-of-hooks` do oxlint não pegar nada em 24
     arquivos do Herz, porque ela identifica hook **pelo prefixo `use`**. Antes de

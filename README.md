@@ -20,16 +20,16 @@ as much. Both pages were read on 2026-12-24.
 
 ## A price is a formula
 
-There is no single "price per image" to compare. On the same day, for FLUX.1 [dev],
-[DeepInfra](https://deepinfra.com/black-forest-labs/FLUX-1-dev) charged
+There is no single "price per image" to compare. On the same day, for FLUX.1 [dev] at 25
+steps, [DeepInfra](https://deepinfra.com/black-forest-labs/FLUX-1-dev) charged
 `$0.009 × (width/1024) × (height/1024) × (steps/25)` and
 [fal](https://fal.ai/models/fal-ai/flux/dev) charged $0.025 per megapixel, rounded up:
 
-| 25 steps | DeepInfra |    fal |  Gap |
-| -------- | --------: | -----: | ---: |
-| 512²     |  $0.00225 | $0.025 |  11× |
-| 1024²    |    $0.009 | $0.025 | 2.8× |
-| 1536²    |  $0.02025 | $0.075 | 3.7× |
+| Size  | DeepInfra |    fal |  Gap |
+| ----- | --------: | -----: | ---: |
+| 512²  |  $0.00225 | $0.025 |  11× |
+| 1024² |    $0.009 | $0.025 | 2.8× |
+| 1536² |  $0.02025 | $0.075 | 3.7× |
 
 (DeepInfra stops serving this model on 2027-01-31. The page says so next to the price.)
 

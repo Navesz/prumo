@@ -173,7 +173,7 @@ Listed so a reader does not have to trust a paragraph. ✅ means that something 
 
 | Rule                                                                                  | What enforces it                                                                                                                                                                                                                                      |
 | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No route returns a stored key, not even masked                                        | ✅ The contract has no such route, and the server validates every answer against it. The screen gets the last four characters and the date of the last check                                                                                          |
+| No route returns a stored key, not even masked                                        | ✅ `credentials.test.ts` lists the fields a screen gets about a key: the last four characters, and no key. That no other route gives one out is kept by review, and by a contract the server checks every answer against                              |
 | A key moved to another user, provider or row does not open                            | ✅ `vault.test.ts`. The identity of the row is part of the encryption and is worked out again each time                                                                                                                                               |
 | A user reaches nothing of another user                                                | ✅ `database.test.ts`, against a real Postgres, with the role the server uses                                                                                                                                                                         |
 | The spending cap cannot be raced                                                      | ✅ `database.test.ts`: two reservations for the last cent at the same time, one winner. Nothing calls the reservation yet                                                                                                                             |
@@ -214,6 +214,8 @@ Stated with the repository's marks, unretouched.
 🧪 **The AWS KMS and GCP KMS plugs are not written.** The only place a KEK can live today is `PRUMO_KEK`.
 
 🧪 **There is no webhook endpoint, and no signature check.** Providers sign in different ways or not at all, so the check comes together with the endpoint or not at all.
+
+🧪 **Live updates through a real proxy are unproven.** The studio will tell the page that an image is ready with server-sent events, and a proxy that buffers them stops them without an error. It is about reliability and not security, but a message that never arrives while the image's address expires, ten minutes at BFL, loses an image somebody already paid for.
 
 🧪 **Rate limiting lives in process memory.** Correct today because Prumo deploys as one process. It becomes wrong the day a second process is added, and it becomes wrong quietly. A restart also clears it.
 

@@ -120,7 +120,7 @@ limits and sources are in [PROVEDORES.md](PROVEDORES.md) (Portuguese). No adapte
 | BFL           | `x-key`                            | queue        | yes                     | The output address lives 10 minutes                                                                 |
 | Together      | `Bearer`                           | sync         | no                      | Its CDN answers 403 to an empty User-Agent                                                          |
 | Novita        | `Bearer`                           | queue        | no                      | On 2026-12-24 its two Qwen-Image pages were gone                                                    |
-| DeepInfra     | `Bearer`                           | sync         | no                      | The only one with the whole OpenAI image API, so it will be the first adapter                       |
+| DeepInfra     | `Bearer`                           | sync         | no                      | The only one with the whole OpenAI image API, so the others are described as differences from it    |
 | Segmind       | `x-api-key`                        | both         | unknown                 | Answers 401 when `Authorization` comes along                                                        |
 | Fireworks     | `Bearer`                           | sync         | no                      | Will have no adapter. It deprecated image generation on 2026-06-10, and the route still answers 401 |
 

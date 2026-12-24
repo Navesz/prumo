@@ -17,7 +17,7 @@ Good places to start, from small to large:
 
 ## Language
 
-Code, API fields, commit messages, issues, pull requests, and documentation are in **English**. Six things are in Portuguese on purpose: `PLANO.md`, `PROXIMOS-PASSOS.md`, `docs/ESQUEMA.md`, `docs/PROVEDORES.md`, `README.pt-BR.md`, and `.ai/`.
+Code, API fields, commit messages, issues, pull requests, and documentation are in **English**. Five things are in Portuguese on purpose: `PLANO.md`, `docs/ESQUEMA.md`, `docs/PROVEDORES.md`, `README.pt-BR.md`, and `.ai/`.
 
 Two directory trees also keep Portuguese names, and neither is an oversight. `ferramental/` is vendored from the private `Navesz/alicerce` and keeps upstream's names so it can be resynced; rename a file there and the next sync becomes a manual merge. The layer directory names are the ones the dependency-cruiser preset matches on; rename a layer and the boundary rules stop matching it without reporting anything. A name the tool does not recognize turns the tool off silently.
 
