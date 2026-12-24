@@ -472,10 +472,8 @@ function makeCredentials(trx: Transaction<Database>): CredentialsRepo {
 function makeCatalog(trx: Transaction<Database>): CatalogRepo {
   return {
     async list() {
-      // Left join on the CURRENT price row, so a model with no published price is
-      // still listed. Hiding those would make thirteen providers look like they
-      // publish more than they do — fal alone lists 513 image models whose price
-      // is not in its catalogue payload.
+      // Left join on the CURRENT price row, so a model without one is still listed,
+      // with the reason the collector wrote down.
       const rows = await trx
         .selectFrom('model')
         .innerJoin('provider', 'provider.slug', 'model.provider')
@@ -501,6 +499,12 @@ function makeCatalog(trx: Transaction<Database>): CatalogRepo {
           'price.collected_at as collected_at',
           'price.method as method',
           'price.note as note',
+          'price.mode as mode',
+          'price.input_image_nano as input_image_nano',
+          'model.unpriced_reason as unpriced_reason',
+          'model.unpriced_detail as unpriced_detail',
+          'model.unpriced_source as unpriced_source',
+          'model.last_seen_at as last_seen_at',
         ])
         .execute()
 
@@ -528,7 +532,15 @@ function makeCatalog(trx: Transaction<Database>): CatalogRepo {
                 collectedAt: row.collected_at ?? new Date(0),
                 method: row.method ?? 'doc',
                 note: row.note,
+                mode: row.mode,
+                inputImageNano: row.input_image_nano,
               },
+        unpriced: {
+          reason: row.unpriced_reason ?? 'not_verified',
+          detail: row.unpriced_detail ?? 'no collection has recorded a price for this model',
+          source: row.unpriced_source,
+          readAt: row.last_seen_at,
+        },
       }))
     },
   }

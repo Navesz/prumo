@@ -181,12 +181,14 @@ const catalog = {
         // with it.
         width: z.coerce.number().int().min(64).max(8192).default(1024),
         height: z.coerce.number().int().min(64).max(8192).default(1024),
-        steps: z.coerce.number().int().min(1).max(200).default(25),
+        // Left out, each model runs at its own usual count: 4 for FLUX.1 [schnell], 25
+        // for FLUX.1 [dev]. Set, it applies to every model that bills by step.
+        steps: z.coerce.number().int().min(1).max(200).optional(),
       }),
     )
     .output(
       z.object({
-        target: z.object({ width: z.number(), height: z.number(), steps: z.number() }),
+        target: z.object({ width: z.number(), height: z.number(), steps: z.number().nullable() }),
         entries: z.array(indexEntry),
         /** Named, not hidden: ten of the fourteen publish nothing machine-readable. */
         providersWithoutMachineReadablePrices: z.array(providerSlug),
@@ -205,7 +207,7 @@ export type Contract = typeof contract
 
 export const version = {
   /** Bumped by hand when the contract changes in a way clients must notice. */
-  contract: '0.2.0',
+  contract: '0.3.0',
   releasedAt: '2026-12-24' satisfies string,
 } as const
 

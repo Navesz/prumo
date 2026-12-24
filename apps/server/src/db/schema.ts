@@ -187,7 +187,15 @@ export interface ModelTable {
   discontinued_at: Timestamp | null
   first_seen_at: DefaultedTimestamp
   last_seen_at: DefaultedTimestamp
+  /** Set exactly when the last collection found no price to compare. */
+  unpriced_reason: UnpricedReason | null
+  unpriced_detail: string | null
+  /** The page that was read. */
+  unpriced_source: string | null
 }
+
+type UnpricedReason =
+  'not_published' | 'published_not_parsed' | 'billed_per_token' | 'billed_by_time' | 'not_verified'
 
 export interface PriceTable {
   id: Generated<number>
@@ -204,6 +212,9 @@ export interface PriceTable {
   collected_at: Timestamp
   method: 'doc' | 'api' | 'measured' | 'estimated'
   note: string | null
+  mode: string | null
+  /** nano-USD, integer. What one input picture of one megapixel adds. */
+  input_image_nano: bigint | null
 }
 
 type DefaultedWatermark = ColumnType<

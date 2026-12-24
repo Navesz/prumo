@@ -9,6 +9,8 @@
  * twice. An external effect has no rollback.
  */
 
+import type { NoCostReason } from '../domain/pricing.js'
+
 export interface Clock {
   now(): Date
 }
@@ -299,7 +301,7 @@ export interface CatalogRow {
   readonly tasks: readonly string[]
   readonly watermark: 'synthid' | 'none' | 'unknown'
   readonly thumbnailUrl: string | null
-  /** Absent when the provider lists the model but publishes no price for it. */
+  /** Null when the last collection found nothing to compare. `unpriced` says why. */
   readonly price: {
     readonly basis: string
     readonly unitNano: bigint
@@ -309,7 +311,16 @@ export interface CatalogRow {
     readonly collectedAt: Date
     readonly method: 'doc' | 'api' | 'measured' | 'estimated'
     readonly note: string | null
+    readonly mode: string | null
+    readonly inputImageNano: bigint | null
   } | null
+  readonly unpriced: {
+    readonly reason: NoCostReason
+    readonly detail: string
+    /** The page that was read, and when. */
+    readonly source: string | null
+    readonly readAt: Date
+  }
 }
 
 export interface CatalogRepo {

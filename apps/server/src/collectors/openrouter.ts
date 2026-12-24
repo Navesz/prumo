@@ -1,4 +1,10 @@
-import type { Collector, CollectedModel, CollectorResult } from './index.js'
+import type {
+  CollectedModel,
+  CollectedPrice,
+  Collector,
+  CollectorResult,
+  Unpriced,
+} from './index.js'
 import { getJson } from './index.js'
 
 /**
@@ -26,10 +32,8 @@ interface OrModel {
 export const openRouterCollector: Collector = {
   provider: 'openrouter',
 
-  async collect(fetchImpl = globalThis.fetch): Promise<CollectorResult> {
+  async collect(fetchImpl = globalThis.fetch, now = new Date()): Promise<CollectorResult> {
     const models: CollectedModel[] = []
-    const errors: string[] = []
-    let skipped = 0
 
     let payload: unknown
     try {
@@ -38,14 +42,13 @@ export const openRouterCollector: Collector = {
       return {
         provider: 'openrouter',
         models: [],
-        skipped: 0,
         errors: [error instanceof Error ? error.message : 'failed'],
       }
     }
 
     const list = (payload as { data?: unknown }).data
     if (!Array.isArray(list)) {
-      return { provider: 'openrouter', models: [], skipped: 0, errors: ['no data array'] }
+      return { provider: 'openrouter', models: [], errors: ['no data array'] }
     }
 
     for (const raw of list as OrModel[]) {
@@ -58,14 +61,16 @@ export const openRouterCollector: Collector = {
       const perToken = raw.pricing?.['image_output']
       const asNumber = typeof perToken === 'string' ? Number(perToken) : Number.NaN
 
-      if (!Number.isFinite(asNumber) || asNumber <= 0) {
-        skipped += 1
-        continue
-      }
+      // "Auto Router" and its siblings answer with whatever model they pick. They have no
+      // price of their own, and they are not models.
+      if (id.startsWith('openrouter/')) continue
 
       // USD per token -> nano-USD per token, as an integer. These figures go to
       // nine decimal places, which is exactly what nano-USD was chosen for.
-      const unitNano = BigInt(Math.round(asNumber * 1e9))
+      const price: CollectedPrice | Unpriced =
+        Number.isFinite(asNumber) && asNumber > 0
+          ? { basis: 'per_output_token', unitNano: BigInt(Math.round(asNumber * 1e9)) }
+          : { reason: 'not_published', detail: 'the list has no price for the images it makes' }
 
       models.push({
         provider: 'openrouter',
@@ -79,13 +84,13 @@ export const openRouterCollector: Collector = {
         watermark: id.startsWith('google/') ? 'synthid' : 'unknown',
         description:
           typeof raw.description === 'string' ? raw.description.slice(0, 400) : undefined,
-        price: { basis: 'per_output_token', unitNano },
+        price,
         source: 'https://openrouter.ai/api/v1/models',
-        collectedAt: new Date(),
+        collectedAt: now,
         method: 'api',
       })
     }
 
-    return { provider: 'openrouter', models, skipped, errors }
+    return { provider: 'openrouter', models, errors: [] }
   },
 }

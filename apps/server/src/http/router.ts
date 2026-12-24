@@ -90,7 +90,7 @@ const catalogIndex = os.catalog.index.handler(async ({ input, context }) => {
   })
 
   return {
-    target: { width: input.width, height: input.height, steps: input.steps },
+    target: { width: input.width, height: input.height, steps: input.steps ?? null },
     entries: entries.map((entry) => ({
       modelId: entry.modelId,
       modelKey: entry.modelKey,
@@ -111,6 +111,8 @@ const catalogIndex = os.catalog.index.handler(async ({ input, context }) => {
       method: entry.method,
       fresh: entry.fresh,
       note: entry.note,
+      noCostReason: entry.noCostReason,
+      assumes: entry.assumes,
     })),
     // Named rather than hidden. A list that shows only what is easy to collect
     // reads as "these are all the prices there are".

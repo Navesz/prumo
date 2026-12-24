@@ -1,4 +1,4 @@
-import type { PriceBasis, PriceFormula } from '../domain/pricing.js'
+import type { NoCostReason, PriceBasis, PriceFormula } from '../domain/pricing.js'
 
 /**
  * Where a price comes from.
@@ -19,7 +19,28 @@ export interface CollectedPrice {
   readonly unitNano: bigint
   readonly tokensPerImage?: number
   readonly formula?: PriceFormula
+  /** The mode this price is for, when the provider charges by quality or speed. */
+  readonly mode?: string
+  /** What one input picture of one megapixel adds, on a route that needs one. */
+  readonly inputImageNano?: bigint
   readonly note?: string
+}
+
+/**
+ * A model that was read and has no price to compare, and why.
+ *
+ * "This provider does not publish a price" is a claim about somebody else's company. It
+ * was on screen for 481 fal models that all had one, in words this code did not read. So
+ * a missing price always says which kind of missing it is.
+ */
+export interface Unpriced {
+  readonly reason: Exclude<NoCostReason, 'size_not_offered'>
+  /** One sentence for a person, without a trailing period. */
+  readonly detail: string
+}
+
+export function isUnpriced(value: CollectedPrice | Unpriced): value is Unpriced {
+  return 'reason' in value
 }
 
 export interface CollectedModel {
@@ -32,8 +53,7 @@ export interface CollectedModel {
   readonly license?: string | undefined
   readonly thumbnailUrl?: string | undefined
   readonly description?: string | undefined
-  /** Null when the catalogue lists the model but publishes no price for it. */
-  readonly price: CollectedPrice | null
+  readonly price: CollectedPrice | Unpriced
   readonly source: string
   readonly collectedAt: Date
   readonly method: 'doc' | 'api' | 'measured' | 'estimated'
@@ -42,14 +62,16 @@ export interface CollectedModel {
 export interface CollectorResult {
   readonly provider: string
   readonly models: readonly CollectedModel[]
-  /** Counted and reported rather than swallowed: silence would read as "no prices exist". */
-  readonly skipped: number
+  /**
+   * What could not be read, one line each. A model whose price page did not answer is
+   * here and NOT in `models`: "I could not look" must never be stored as "it has none".
+   */
   readonly errors: readonly string[]
 }
 
 export interface Collector {
   readonly provider: string
-  collect(fetchImpl?: typeof globalThis.fetch): Promise<CollectorResult>
+  collect(fetchImpl?: typeof globalThis.fetch, now?: Date): Promise<CollectorResult>
 }
 
 const USD_NANO = 1_000_000_000n
@@ -61,25 +83,49 @@ export function usdToNano(usd: string): bigint | null {
   return BigInt(match[1] ?? '0') * USD_NANO + BigInt((match[2] ?? '').padEnd(9, '0'))
 }
 
-export async function getJson(
-  url: string,
-  fetchImpl: typeof globalThis.fetch,
-  timeoutMs = 20_000,
-): Promise<unknown> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-
-  try {
+/**
+ * GET, with one retry.
+ *
+ * The fal collector asks for a few hundred small pages. One dropped connection among
+ * them is normal, and losing a model to it is not worth it.
+ */
+async function get(url: string, fetchImpl: typeof globalThis.fetch): Promise<Response> {
+  const attempt = async (): Promise<Response> => {
     const response = await fetchImpl(url, {
       // Never blank: Together's CDN answers 403 without one, and a collector that
       // trips over that reports "no prices" instead of "I was refused".
       headers: { 'User-Agent': 'prumo-catalog/0.1 (+https://github.com/Navesz/prumo)' },
-      signal: controller.signal,
+      // Covers the body too: a stalled download is as stuck as a stalled connection.
+      signal: AbortSignal.timeout(20_000),
     })
-
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    return await response.json()
-  } finally {
-    clearTimeout(timer)
+    return response
   }
+
+  return attempt().catch(attempt)
+}
+
+export async function getJson(url: string, fetchImpl: typeof globalThis.fetch): Promise<unknown> {
+  return (await get(url, fetchImpl)).json()
+}
+
+export async function getText(url: string, fetchImpl: typeof globalThis.fetch): Promise<string> {
+  return (await get(url, fetchImpl)).text()
+}
+
+/** Runs `work` over every item, at most `limit` at a time, keeping the order. */
+export async function mapWithLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = Array.from<R>({ length: items.length })
+  const queue = items.entries()
+
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      for (const [index, item] of queue) results[index] = await work(item)
+    }),
+  )
+  return results
 }

@@ -1,9 +1,13 @@
 import { sql } from 'kysely'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createBudgets } from '../src/app/budgets.js'
+import { createCatalog } from '../src/app/catalog.js'
 import type { UserRecord } from '../src/app/ports.js'
+import type { CollectedModel, CollectedPrice, Unpriced } from '../src/collectors/index.js'
+import { markMissing, pricedModels, writeCatalog } from '../src/db/catalog.js'
 import { APP_ROLE, createDb, createPool } from '../src/db/connection.js'
 import { migrateToLatest } from '../src/db/migrate.js'
+import * as priceReasons from '../src/db/migrations/20261224_0007_price_reasons.js'
 import { createUnitOfWork } from '../src/db/unit-of-work.js'
 import { createIds } from '../src/security/identity.js'
 import { claimTestDatabase, ensureTestDatabase, testDatabaseUrl } from './exclusive-database.js'
@@ -336,5 +340,124 @@ describe('the database, for real', () => {
       repos.commands.find(commandId),
     )
     expect(found?.status).toBe(200)
+  })
+})
+
+describe('the stored price index', () => {
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000)
+  const index = async () => createCatalog({ uow, clock }).index()
+
+  const collected = (
+    endpointId: string,
+    price: CollectedPrice | Unpriced,
+    collectedAt: Date,
+  ): CollectedModel => ({
+    provider: 'fal',
+    endpointId,
+    name: endpointId,
+    tasks: ['text-to-image'],
+    watermark: 'unknown',
+    price,
+    source: `https://fal.ai/models/${endpointId}`,
+    collectedAt,
+    method: 'api',
+  })
+
+  const bySize: CollectedPrice = {
+    basis: 'formula',
+    unitNano: 80_000_000n,
+    formula: {
+      kind: 'by_size',
+      tiers: [
+        { upToPixels: 1_048_576, nano: 80_000_000n },
+        { upToPixels: null, nano: 120_000_000n },
+      ],
+    },
+    mode: 'low',
+    inputImageNano: 5_000_000n,
+  }
+
+  const empty = () => sql`TRUNCATE model CASCADE`.execute(adminDb)
+
+  run('gives back a price list, its mode and its input picture', async () => {
+    await empty()
+    await writeCatalog(adminDb, [collected('acme/list', bySize, hoursAgo(1))])
+
+    expect(await index()).toMatchObject([
+      { costNano: 85_000_000n, assumes: { mode: 'low', inputImage: true }, fresh: true },
+    ])
+  })
+
+  run('does not open a new row for a price that did not move', async () => {
+    // jsonb returns the keys of a formula in its own order. Compared as text, the same
+    // price looked new every time and the history filled up with nothing.
+    await empty()
+    await writeCatalog(adminDb, [collected('acme/list', bySize, hoursAgo(2))])
+    const again = await writeCatalog(adminDb, [collected('acme/list', bySize, hoursAgo(1))])
+
+    expect(again).toMatchObject({ pricesOpened: 0, pricesClosed: 0, unchanged: 1 })
+  })
+
+  run('closes a price the provider no longer states, and says why', async () => {
+    await empty()
+    await writeCatalog(adminDb, [collected('acme/list', bySize, hoursAgo(2))])
+    expect(await pricedModels(adminDb, 'fal')).toBe(1)
+
+    const token: Unpriced = { reason: 'billed_per_token', detail: 'billed per token now' }
+    const after = await writeCatalog(adminDb, [collected('acme/list', token, hoursAgo(1))])
+    expect(after).toMatchObject({ pricesOpened: 0, pricesClosed: 1 })
+    expect(await pricedModels(adminDb, 'fal')).toBe(0)
+    expect(await index()).toMatchObject([
+      {
+        costNano: null,
+        noCostReason: 'billed_per_token',
+        explanation: 'billed per token now',
+        source: 'https://fal.ai/models/acme/list',
+      },
+    ])
+
+    // And the reason goes away with the next price.
+    await writeCatalog(adminDb, [collected('acme/list', bySize, hoursAgo(0))])
+    expect(await index()).toMatchObject([{ costNano: 85_000_000n, noCostReason: null }])
+  })
+
+  run('retires a model that is gone, and takes it back if it returns', async () => {
+    await empty()
+    await writeCatalog(adminDb, [
+      collected('acme/stays', bySize, hoursAgo(5)),
+      collected('acme/goes', bySize, hoursAgo(5)),
+    ])
+    const startedAt = hoursAgo(1)
+    await writeCatalog(adminDb, [collected('acme/stays', bySize, startedAt)])
+
+    expect(await markMissing(adminDb, 'fal', startedAt)).toBe(1)
+    expect((await index()).map((e) => e.name)).toEqual(['acme/stays'])
+
+    await writeCatalog(adminDb, [collected('acme/goes', bySize, hoursAgo(0))])
+    expect((await index()).map((e) => e.name).sort()).toEqual(['acme/goes', 'acme/stays'])
+  })
+
+  run('closes the prices of the version that misread them', async () => {
+    await empty()
+    await priceReasons.down(adminDb as never)
+    await sql`
+      INSERT INTO model (id, provider, endpoint_id, name) VALUES
+        ('fal:acme/old', 'fal', 'acme/old', 'old'),
+        ('openrouter:acme/token', 'openrouter', 'acme/token', 'token')
+    `.execute(adminDb)
+    await sql`
+      INSERT INTO price (model_id, basis, unit_nano, source, collected_at, method) VALUES
+        ('fal:acme/old', 'per_image', 15000000, 'https://fal.ai', now(), 'api'),
+        ('openrouter:acme/token', 'per_output_token', 60000, 'https://openrouter.ai', now(), 'api')
+    `.execute(adminDb)
+
+    await priceReasons.up(adminDb as never)
+
+    expect(await index()).toMatchObject([
+      { name: 'old', costNano: null, noCostReason: 'not_verified' },
+      { name: 'token', costNano: null, noCostReason: 'billed_per_token' },
+    ])
+    const kept = await sql<{ total: string }>`SELECT count(*) AS total FROM price`.execute(adminDb)
+    expect(kept.rows[0]?.total).toBe('2')
   })
 })

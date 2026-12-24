@@ -1,5 +1,5 @@
 import { sql } from 'kysely'
-import type { CollectedModel } from '../collectors/index.js'
+import { isUnpriced, type CollectedModel } from '../collectors/index.js'
 import type { Db } from './connection.js'
 
 /**
@@ -29,17 +29,45 @@ function formulaToJson(formula: unknown): unknown {
   )
 }
 
-/** The other half. Keys ending in `Nano` hold money and come back as bigint. */
+/**
+ * The other half. `nano`, and every key ending in `Nano`, holds money and comes back as
+ * bigint, at any depth: a price list by size keeps its amounts inside an array.
+ */
 export function formulaFromJson(stored: unknown): unknown {
   if (stored === null || stored === undefined) return null
-  const source = stored as Record<string, unknown>
-  const result: Record<string, unknown> = {}
+  if (Array.isArray(stored)) return stored.map(formulaFromJson)
+  if (typeof stored !== 'object') return stored
 
-  for (const [key, value] of Object.entries(source)) {
-    result[key] = key.endsWith('Nano') && typeof value === 'string' ? BigInt(value) : value
+  return Object.fromEntries(
+    Object.entries(stored).map(([key, value]) => [
+      key,
+      /^nano$|Nano$/.test(key) && typeof value === 'string'
+        ? BigInt(value)
+        : formulaFromJson(value),
+    ]),
+  )
+}
+
+/**
+ * Whether a stored formula and a collected one are the same price.
+ *
+ * jsonb does not keep the order keys were written in, so comparing the two as text says
+ * "different" about the same formula. Every collection would then close the row and open
+ * an identical one, and the history would fill with changes that never happened.
+ */
+export function sameFormula(stored: unknown, collected: unknown): boolean {
+  const ordered = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(ordered)
+    if (value === null || typeof value !== 'object') return value
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([key, inner]) => [key, ordered(inner)]),
+    )
   }
-
-  return result
+  return (
+    JSON.stringify(ordered(stored ?? null)) === JSON.stringify(ordered(formulaToJson(collected)))
+  )
 }
 
 export interface CatalogWriteResult {
@@ -60,6 +88,8 @@ export async function writeCatalog(
 
   for (const item of collected) {
     const id = `${item.provider}:${item.endpointId}`
+    const { price } = item
+    const missing = isUnpriced(price) ? price : null
 
     await db
       .insertInto('model')
@@ -75,6 +105,9 @@ export async function writeCatalog(
         thumbnail_url: item.thumbnailUrl ?? null,
         description: item.description ?? null,
         last_seen_at: item.collectedAt,
+        unpriced_reason: missing?.reason ?? null,
+        unpriced_detail: missing?.detail ?? null,
+        unpriced_source: missing ? item.source : null,
       })
       .onConflict((oc) =>
         oc.column('id').doUpdateSet({
@@ -86,34 +119,57 @@ export async function writeCatalog(
           thumbnail_url: item.thumbnailUrl ?? null,
           description: item.description ?? null,
           active: true,
+          discontinued_at: null,
           last_seen_at: item.collectedAt,
+          unpriced_reason: missing?.reason ?? null,
+          unpriced_detail: missing?.detail ?? null,
+          unpriced_source: missing ? item.source : null,
         }),
       )
       .execute()
 
     models += 1
 
-    if (!item.price) continue
-
     const current = await db
       .selectFrom('price')
-      .select(['id', 'basis', 'unit_nano', 'formula'])
+      .select(['id', 'basis', 'unit_nano', 'formula', 'mode', 'input_image_nano'])
       .where('model_id', '=', id)
       .where('effective_to', 'is', null)
       .executeTakeFirst()
 
+    if (isUnpriced(price)) {
+      // The provider was read today and this price was not there. Leaving yesterday's
+      // open would show it as current for thirty more days.
+      if (current) {
+        await db
+          .updateTable('price')
+          .set({ effective_to: item.collectedAt })
+          .where('id', '=', current.id)
+          .execute()
+        pricesClosed += 1
+      }
+      continue
+    }
+
     const same =
       current !== undefined &&
-      current.basis === item.price.basis &&
-      current.unit_nano === item.price.unitNano &&
-      JSON.stringify(current.formula ?? null) === JSON.stringify(formulaToJson(item.price.formula))
+      current.basis === price.basis &&
+      current.unit_nano === price.unitNano &&
+      current.mode === (price.mode ?? null) &&
+      current.input_image_nano === (price.inputImageNano ?? null) &&
+      sameFormula(current.formula, price.formula)
 
     if (same) {
-      // The number did not move. Only the freshness stamp does — otherwise every
+      // The number did not move. Only where and when it was read does — otherwise every
       // collection would open a new row and the history would be noise.
       await db
         .updateTable('price')
-        .set({ collected_at: item.collectedAt })
+        .set({
+          collected_at: item.collectedAt,
+          source: item.source,
+          method: item.method,
+          note: price.note ?? null,
+        })
         .where('id', '=', current.id)
         .execute()
       unchanged += 1
@@ -134,14 +190,16 @@ export async function writeCatalog(
       .values({
         model_id: id,
         effective_from: item.collectedAt,
-        basis: item.price.basis,
-        unit_nano: item.price.unitNano,
-        formula: formulaToJson(item.price.formula) as never,
-        tokens_per_image: item.price.tokensPerImage ?? null,
+        basis: price.basis,
+        unit_nano: price.unitNano,
+        formula: formulaToJson(price.formula) as never,
+        tokens_per_image: price.tokensPerImage ?? null,
+        mode: price.mode ?? null,
+        input_image_nano: price.inputImageNano ?? null,
         source: item.source,
         collected_at: item.collectedAt,
         method: item.method,
-        note: item.price.note ?? null,
+        note: price.note ?? null,
       })
       .execute()
 
@@ -170,11 +228,27 @@ export async function markMissing(db: Db, provider: string, seenAt: Date): Promi
   return Number(result.numUpdatedRows)
 }
 
+/** How many of a provider's models have a price today. */
+export async function pricedModels(db: Db, provider: string): Promise<number> {
+  const row = await db
+    .selectFrom('model')
+    .innerJoin('price', (join) =>
+      join.onRef('price.model_id', '=', 'model.id').on('price.effective_to', 'is', null),
+    )
+    .where('model.provider', '=', provider)
+    .where('model.active', '=', true)
+    .select(({ fn }) => fn.countAll<string>().as('total'))
+    .executeTakeFirst()
+
+  return Number(row?.total ?? 0)
+}
+
 /** Used by the collector script only; the app role cannot write here. */
 export async function catalogCounts(db: Db): Promise<{ models: number; prices: number }> {
   const row = await sql<{ models: string; prices: string }>`
-    SELECT (SELECT count(*) FROM model) AS models,
-           (SELECT count(*) FROM price WHERE effective_to IS NULL) AS prices
+    SELECT (SELECT count(*) FROM model WHERE active) AS models,
+           (SELECT count(*) FROM price JOIN model ON model.id = price.model_id
+             WHERE price.effective_to IS NULL AND model.active) AS prices
   `.execute(db)
 
   return { models: Number(row.rows[0]?.models ?? 0), prices: Number(row.rows[0]?.prices ?? 0) }
