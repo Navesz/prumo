@@ -11,5 +11,11 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/dist/**'],
     setupFiles: ['apps/server/tests/setup.ts'],
     testTimeout: 30_000,
+    // One file at a time, because the database suites share one database and one
+    // of them empties it. In parallel they fail at random: a deadlock, or a user
+    // that disappears between two statements. It is set for every file, not for a
+    // list of them, so the next database test cannot be left out by accident.
+    // tests/exclusive-database.ts fails the run if this line is removed.
+    fileParallelism: false,
   },
 })

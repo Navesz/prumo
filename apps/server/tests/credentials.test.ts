@@ -10,9 +10,11 @@ import { createUnitOfWork } from '../src/db/unit-of-work.js'
 import { createFakeVerifier } from '../src/providers/verify.js'
 import { createIds } from '../src/security/identity.js'
 import { createEnvVault } from '../src/vault/index.js'
+import { claimTestDatabase } from './exclusive-database.js'
 
 const url = process.env.DATABASE_URL_TEST ?? process.env.DATABASE_URL ?? ''
 let reachable = false
+let releaseDatabase = async (): Promise<void> => undefined
 
 const adminPool = createPool({ connectionString: url, applicationName: 'prumo-cred-admin', max: 2 })
 const adminDb = createDb(adminPool)
@@ -51,12 +53,14 @@ beforeAll(async () => {
   } catch {
     return
   }
+  releaseDatabase = await claimTestDatabase(url)
   await migrateToLatest(adminDb)
 })
 
 afterAll(async () => {
   await pool.end().catch(() => undefined)
   await adminPool.end().catch(() => undefined)
+  await releaseDatabase()
 })
 
 /*

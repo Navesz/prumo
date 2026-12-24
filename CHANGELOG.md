@@ -21,6 +21,19 @@ passes, and it gets its own section here.
 - Vendored `ferramental/`, copied from `Navesz/alicerce`: `verificar` (the single command that decides whether a task is done), `fronteiras` (layer rules with a planted violation proving each one fails), `segredo` (credential scan over tracked files), `elos`, `portao` and the git hooks. Plain Node, zero dependencies, names kept in Portuguese so it can be resynchronised with its origin.
 - Licensing and provenance: Apache-2.0 for the code (`LICENSE`), CC BY 4.0 for the price catalogue (`LICENSE-DATA`), the dependency and service boundaries in `THIRD_PARTY.md` — which records `axios` as prohibited, the thirteen providers as the user's own contracts, and the correction channel for a wrong price — and `CITATION.cff`.
 
+### Changed
+
+- Every dependency updated within its major version, and the minimum versions in the `package.json` files raised to match. The web bundle grew from 152 to 168 kB gzipped, most of it React 19.3 and Zod 4.6; the pages render the same.
+- Dependabot opens one pull request for all security fixes instead of one per advisory, waits a week before proposing a new release, and no longer proposes types for a Node version the project does not run.
+
+### Fixed
+
+- CI no longer fails at random. Two test files shared one database while running in parallel; they now run one at a time, and an overlap stops with a message that says so.
+
+### Security
+
+- `npm audit` went from 26 findings to 0. Half came from the `shadcn` command line tool, which was a runtime dependency because of one stylesheet import. The part of it in use now lives in the repository.
+
 ### Not yet true
 
 Everything the product is for. Before the first tag, M0 has to make
