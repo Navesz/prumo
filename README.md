@@ -4,14 +4,14 @@
 
 **[Open the price index](https://navesz.github.io/prumo/)** · [Leia em português](README.pt-BR.md)
 
-<a href="https://navesz.github.io/prumo/">
+<p><a href="https://navesz.github.io/prumo/">
   <picture>
     <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/media/price-index-phone.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/price-index.png">
     <source media="(max-width: 600px)" srcset="docs/media/price-index-phone.gif">
     <img src="docs/media/price-index.gif" alt="The price index, read on December 24, 2026. The size changes from 1024 × 1024 to 512 × 512, and FLUX.1 [dev] moves to the first row: $2.25 for a thousand images at DeepInfra and $25.00 at fal.ai, 11 times as much. At 1536 × 1536 it is 3.7 times.">
   </picture>
-</a>
+</a></p>
 
 The same model can cost more at one provider than at another. One 1024×1024 image from FLUX.2
 [klein] 9B costs **$0.006** at [fal](https://fal.ai/models/fal-ai/flux-2/klein/9b/llms.txt) and
@@ -20,18 +20,20 @@ as much. Both pages were read on 2026-12-24.
 
 ## A price is a formula
 
-There is no single "price per image" to compare. This is FLUX.1 [dev], on the same day:
+There is no single "price per image" to compare. On the same day, for FLUX.1 [dev],
+[DeepInfra](https://deepinfra.com/black-forest-labs/FLUX-1-dev) charged
+`$0.009 × (width/1024) × (height/1024) × (steps/25)` and
+[fal](https://fal.ai/models/fal-ai/flux/dev) charged $0.025 per megapixel, rounded up:
 
-| One image    | [DeepInfra](https://deepinfra.com/black-forest-labs/FLUX-1-dev) | [fal](https://fal.ai/models/fal-ai/flux/dev) | Gap  |
-| ------------ | --------------------------------------------------------------- | -------------------------------------------- | ---- |
-| **the rule** | $0.009 × (width ÷ 1024) × (height ÷ 1024) × (steps ÷ 25)        | $0.025 per megapixel, rounded up             |      |
-| 512 × 512    | $0.00225                                                        | $0.025                                       | 11×  |
-| 1024 × 1024  | $0.009                                                          | $0.025                                       | 2.8× |
-| 1536 × 1536  | $0.02025                                                        | $0.075                                       | 3.7× |
+| One image, 25 steps | DeepInfra |    fal |  Gap |
+| ------------------- | --------: | -----: | ---: |
+| 512×512             |  $0.00225 | $0.025 |  11× |
+| 1024×1024           |    $0.009 | $0.025 | 2.8× |
+| 1536×1536           |  $0.02025 | $0.075 | 3.7× |
 
-DeepInfra has announced that it stops serving this model on 2027-01-31, and the page says so
-next to the price. Prumo stores the rule and works out the cost at your size. For a number to
-be on the page:
+(DeepInfra stops serving this model on 2027-01-31. The page says so next to the price.)
+
+Prumo stores the formula and works out the cost at your size. For a number to be on the page:
 
 - It has a source, the date it was read and how it was read. After 30 days it leaves the
   ranking.
@@ -109,9 +111,9 @@ docker compose exec prumo node scripts/coletar.mjs
 
 ## Before you paste a key
 
-**Whoever runs an instance can read the keys stored in it.** The encryption protects a leaked
-database or a lost backup. It does not protect you from the operator, or from somebody who
-breaks into the server. Create a key only for Prumo, with a spending limit at the provider if
+**Whoever runs an instance can read the keys stored in it.** The encryption helps when a
+database leaks or a backup is lost. It does not protect you from the operator, or from
+somebody who breaks into the server. Create a key only for Prumo, with a spending limit at the provider if
 it has one, and revoke it there when you stop. [SECURITY.md](SECURITY.md) has the threat
 model and where to report a hole.
 

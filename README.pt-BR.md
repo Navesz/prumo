@@ -4,14 +4,14 @@
 
 **[Abrir o índice de preços](https://navesz.github.io/prumo/?lang=pt)** · [Read in English](README.md)
 
-<a href="https://navesz.github.io/prumo/?lang=pt">
+<p><a href="https://navesz.github.io/prumo/?lang=pt">
   <picture>
     <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/media/price-index-phone.pt-BR.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/price-index.pt-BR.png">
     <source media="(max-width: 600px)" srcset="docs/media/price-index-phone.pt-BR.gif">
     <img src="docs/media/price-index.pt-BR.gif" alt="O índice de preços, lido em 24 de dezembro de 2026. O tamanho muda de 1024 × 1024 para 512 × 512, e o FLUX.1 [dev] vai para a primeira linha: US$ 2,25 por mil imagens na DeepInfra e US$ 25,00 na fal.ai, 11 vezes o preço. Em 1536 × 1536 são 3,7 vezes.">
   </picture>
-</a>
+</a></p>
 
 O mesmo modelo pode custar mais em um provedor do que em outro. Uma imagem de 1024×1024 do
 FLUX.2 [klein] 9B custa **US$ 0,006** na [fal](https://fal.ai/models/fal-ai/flux-2/klein/9b/llms.txt)
@@ -20,18 +20,21 @@ vezes o preço. As duas páginas foram lidas em 24/12/2026.
 
 ## Preço é fórmula
 
-Não existe um "preço por imagem" único para comparar. Este é o FLUX.1 [dev], no mesmo dia:
+Não existe um "preço por imagem" único para comparar. No mesmo dia, pelo FLUX.1 [dev], a
+[DeepInfra](https://deepinfra.com/black-forest-labs/FLUX-1-dev) cobrava
+`US$ 0,009 × (largura/1024) × (altura/1024) × (passos/25)` e a
+[fal](https://fal.ai/models/fal-ai/flux/dev) cobrava US$ 0,025 por megapixel, arredondado
+para cima:
 
-| Uma imagem  | [DeepInfra](https://deepinfra.com/black-forest-labs/FLUX-1-dev) | [fal](https://fal.ai/models/fal-ai/flux/dev)   | Diferença |
-| ----------- | --------------------------------------------------------------- | ---------------------------------------------- | --------- |
-| **a regra** | US$ 0,009 × (largura ÷ 1024) × (altura ÷ 1024) × (passos ÷ 25)  | US$ 0,025 por megapixel, arredondado para cima |           |
-| 512 × 512   | US$ 0,00225                                                     | US$ 0,025                                      | 11×       |
-| 1024 × 1024 | US$ 0,009                                                       | US$ 0,025                                      | 2,8×      |
-| 1536 × 1536 | US$ 0,02025                                                     | US$ 0,075                                      | 3,7×      |
+| Uma imagem, 25 passos |   DeepInfra |       fal | Diferença |
+| --------------------- | ----------: | --------: | --------: |
+| 512×512               | US$ 0,00225 | US$ 0,025 |       11× |
+| 1024×1024             |   US$ 0,009 | US$ 0,025 |      2,8× |
+| 1536×1536             | US$ 0,02025 | US$ 0,075 |      3,7× |
 
-A DeepInfra anunciou que deixa de servir este modelo em 31/01/2027, e a página avisa ao lado
-do preço. O Prumo guarda a regra e calcula o custo no seu tamanho. Para um número estar na
-página:
+(A DeepInfra deixa de servir este modelo em 31/01/2027. A página avisa ao lado do preço.)
+
+O Prumo guarda a fórmula e calcula o custo no seu tamanho. Para um número estar na página:
 
 - Ele tem fonte, a data em que foi lido e como foi lido. Depois de 30 dias, sai do ranking.
 - Preço escrito em palavras só conta quando o texto inteiro foi entendido. Senão, a linha
@@ -108,8 +111,8 @@ docker compose exec prumo node scripts/coletar.mjs
 
 ## Antes de colar uma chave
 
-**Quem hospeda uma instância consegue ler as chaves guardadas nela.** A cifra protege contra um
-banco vazado ou um backup perdido. Não protege você do operador, nem de quem invadir o
+**Quem hospeda uma instância consegue ler as chaves guardadas nela.** A cifra ajuda quando o
+banco vaza ou um backup se perde. Não protege você do operador, nem de quem invadir o
 servidor. Crie uma chave só para o Prumo, com limite de gasto no provedor se ele tiver, e
 revogue lá quando parar de usar. O [SECURITY.md](SECURITY.md) (em inglês) tem o modelo de
 ameaça e onde avisar de uma falha.
