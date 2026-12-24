@@ -181,6 +181,20 @@ describe('fal: a price written as a sentence', () => {
 
   it('says why, for every sentence it does not turn into a price', async () => {
     const models = byId(await falCollector.collect(recorded, NOW))
+    const why = (id: string) => {
+      const price = models.get(id)?.price
+      return price && isUnpriced(price) ? price.detail : 'priced'
+    }
+    expect(why('topaz/sharpen/image')).toMatch(/per block of output megapixels/)
+    expect(why('fal-ai/flux-pro/v1/vto')).toMatch(/pictures you send/)
+    expect(why('krea/v3/edit')).toMatch(/pictures you send/)
+    expect(why('fal-ai/smart-resize')).toMatch(/fee per request/)
+    expect(why('kling/v4/long-image')).toMatch(/long page/)
+    expect(why('speridlabs/iris-z')).toMatch(/ensemble/)
+    expect(why('ideogram/v4.6/layerize')).toMatch(/per layer/)
+    expect(why('fal-ai/patina')).toMatch(/texture maps/)
+    expect(why('fal-ai/esrgan')).toMatch(/per second/)
+
     const counts: Record<string, number> = {}
     for (const { id } of [...sentences['text-to-image'], ...sentences['image-to-image']]) {
       const price = models.get(id)!.price

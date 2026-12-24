@@ -541,11 +541,24 @@ const UNPRICED: ReadonlyArray<{ readonly when: RegExp; readonly why: Unpriced }>
     },
   },
   {
-    when: /(?:per|for each) started [\d.]+ megapixels|for output images up to \d+ MP|per output megapixel/i,
+    when: /analysis fee/i,
     why: {
       reason: 'published_not_parsed',
-      detail:
-        'billed by the size of the enlarged picture, which depends on the picture you start from',
+      detail: 'there is a fee per request on top of the price per image',
+    },
+  },
+  {
+    when: /long image|panorama/i,
+    why: {
+      reason: 'published_not_parsed',
+      detail: 'the price is for a panorama or a long page, not for one image',
+    },
+  },
+  {
+    when: /ensemble member/i,
+    why: {
+      reason: 'published_not_parsed',
+      detail: 'billed per member of an ensemble, which is chosen on each run',
     },
   },
   {
@@ -564,17 +577,25 @@ const UNPRICED: ReadonlyArray<{ readonly when: RegExp; readonly why: Unpriced }>
     },
   },
   {
-    when: /per (?:request|generation)\b|ensemble member|panorama|long image/i,
-    why: {
-      reason: 'published_not_parsed',
-      detail: 'billed per run, and the page does not say how many images one run returns',
-    },
-  },
-  {
-    when: /reference (?:image|megapixel)|input megapixel|additional input images|per output image \(charged double/i,
+    when: /reference (?:image|megapixel)|input megapixel|additional input images/i,
     why: {
       reason: 'published_not_parsed',
       detail: 'the price depends on the size and number of the pictures you send',
+    },
+  },
+  {
+    when: /(?:per|for each) started [\d.]+ megapixels|for output images up to \d+ MP|per output megapixel/i,
+    why: {
+      reason: 'published_not_parsed',
+      detail:
+        'billed per block of output megapixels, and the output size comes from the picture you send',
+    },
+  },
+  {
+    when: /per (?:request|generation)\b/i,
+    why: {
+      reason: 'published_not_parsed',
+      detail: 'billed per run, and the page does not say how many images one run returns',
     },
   },
 ]
