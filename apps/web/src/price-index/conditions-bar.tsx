@@ -170,7 +170,7 @@ function Choice({
   const other = asked || !options.some((option) => option.checked)
 
   return (
-    <fieldset className="choice" title={hint}>
+    <fieldset className="choice">
       <legend>{legend}</legend>
       <div className="choice-options">
         {options.map((option) => (
@@ -201,6 +201,7 @@ function Choice({
           <span>{m.conditions.other}</span>
         </label>
         {other && <span className="choice-other">{children}</span>}
+        {other && hint && <small className="choice-hint">{hint}</small>}
       </div>
     </fieldset>
   )

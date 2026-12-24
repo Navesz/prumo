@@ -14,7 +14,6 @@ export const en = {
     readOn: (day: string) => `Read on ${day}`,
     language: 'Language',
     skip: 'Skip to the prices',
-    noScript: 'This page is complete without JavaScript, except for the controls.',
   },
 
   title: (images: string, size: string, one: boolean) =>
@@ -101,10 +100,7 @@ export const en = {
   },
 
   offer: {
-    howItIsBilled: 'How it is billed',
-    source: 'Source',
     route: 'Route',
-    price: 'Price',
     readOn: (day: string) => `read on ${day}`,
     methods: {
       api: 'price list',
@@ -186,7 +182,6 @@ export const en = {
     format: 'Format',
     contribute: 'Found a wrong price? {report} with the page that says otherwise.',
     report: 'Report it',
-    code: 'Source code',
   },
 
   states: {

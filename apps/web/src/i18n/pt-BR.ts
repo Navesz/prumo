@@ -10,7 +10,6 @@ export const ptBR: Messages = {
     readOn: (day) => `Lido em ${day}`,
     language: 'Idioma',
     skip: 'Pular para os preços',
-    noScript: 'A página está completa sem JavaScript, menos os controles.',
   },
 
   title: (images, size, one) =>
@@ -104,10 +103,7 @@ export const ptBR: Messages = {
   },
 
   offer: {
-    howItIsBilled: 'Como é cobrado',
-    source: 'Fonte',
     route: 'Rota',
-    price: 'Preço',
     readOn: (day) => `lido em ${day}`,
     methods: {
       api: 'lista de preços',
@@ -187,7 +183,6 @@ export const ptBR: Messages = {
     format: 'Formato',
     contribute: 'Achou um preço errado? {report} com a página que diz outra coisa.',
     report: 'Avise',
-    code: 'Código-fonte',
   },
 
   states: {

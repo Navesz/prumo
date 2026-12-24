@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { Offer } from '@prumo/catalog'
 import { describe, expect, it } from 'vitest'
 import { DEFAULTS } from '../src/price-index/conditions.js'
@@ -12,6 +13,7 @@ import {
   sortGroups,
   type Group,
 } from '../src/price-index/groups.js'
+import { correctionUrl } from '../src/price-index/offer-line.js'
 import { daysAgo, flat, offer } from './offers.js'
 
 /**
@@ -158,6 +160,31 @@ describe('the address of a model', () => {
     expect(isSafeSlug('flux.1.1-pro')).toBe(true)
     for (const slug of ['fal/../../etc', 'fal/..', 'fal/./x', 'fal//x', 'fal/a b', 'fal\\x', '']) {
       expect(isSafeSlug(slug), slug).toBe(false)
+    }
+  })
+})
+
+describe('the form for a wrong price', () => {
+  it('opens with the route and what the page shows already written in it', () => {
+    const url = new URL(correctionUrl(offer('fal:fal-ai/flux-2-pro', flat(30))))
+    expect(url.origin + url.pathname).toBe('https://github.com/Navesz/prumo/issues/new')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      template: 'price_correction.yml',
+      title: '[Price]: fal-ai/flux-2-pro at fal.ai',
+      model: 'fal-ai/flux-2-pro',
+      current: '$0.03 per image',
+    })
+  })
+
+  it('writes in fields the form really has', () => {
+    const form = readFileSync(
+      new URL('../../../.github/ISSUE_TEMPLATE/price_correction.yml', import.meta.url),
+      'utf8',
+    )
+    const fields = [...form.matchAll(/^ {4}id: (\w+)$/gm)].map((m) => m[1])
+    const url = new URL(correctionUrl(offer('fal:x', flat(30))))
+    for (const field of url.searchParams.keys()) {
+      if (field !== 'template' && field !== 'title') expect(fields).toContain(field)
     }
   })
 })
