@@ -1,8 +1,11 @@
 # Prumo — two services, two volumes, one network.
 #
-#   cp .env.example .env      # then fill PRUMO_KEK and PRUMO_PEPPER
-#   docker compose up -d
+#   node scripts/create-env.mjs      # writes .env with two new secrets
+#   docker compose up -d --wait
 #   open http://localhost:3000
+#
+# The compose-smoke job in .github/workflows/ci.yml runs these commands on every
+# pull request, then signs in, restarts, stops the database and restores a backup.
 #
 # Migrations run at boot under an advisory lock, so there is no separate
 # migration step and two replicas cannot race each other.
@@ -18,8 +21,8 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://prumo:${POSTGRES_PASSWORD:-prumo}@postgres:5432/prumo
-      PRUMO_KEK: ${PRUMO_KEK:?PRUMO_KEK is required — see .env.example}
-      PRUMO_PEPPER: ${PRUMO_PEPPER:?PRUMO_PEPPER is required — see .env.example}
+      PRUMO_KEK: ${PRUMO_KEK:?it is empty. Run `node scripts/create-env.mjs`, or see .env.example}
+      PRUMO_PEPPER: ${PRUMO_PEPPER:?it is empty. Run `node scripts/create-env.mjs`, or see .env.example}
       PRUMO_PAPEL: ${PRUMO_PAPEL:-tudo}
       PRUMO_MODO: ${PRUMO_MODO:-pessoal}
       PRUMO_URL_PUBLICA: ${PRUMO_URL_PUBLICA:-}
@@ -52,10 +55,11 @@ services:
       POSTGRES_USER: prumo
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-prumo}
       POSTGRES_DB: prumo
-    # Exposed so `npm run dev` and the integration suite can reach it from the
-    # host. On a public machine, bind it to localhost: 127.0.0.1:5432:5432.
+    # For `npm run dev`, the test suite and a local psql. On this machine only:
+    # Docker opens a published port past most firewalls, and the password above has
+    # a default that anybody can read in this file.
     ports:
-      - '${POSTGRES_PORTA:-5432}:5432'
+      - '127.0.0.1:${POSTGRES_PORTA:-5432}:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
