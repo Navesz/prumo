@@ -27,6 +27,8 @@ export interface ServerDeps {
   readonly catalog: Catalog
   readonly checkDatabase: () => Promise<boolean>
   readonly hashClientHint: (value: string) => Buffer
+  /** Where the log goes. Standard output when it is not given. */
+  readonly logTo?: { readonly write: (line: string) => void }
 }
 
 /**
@@ -47,6 +49,7 @@ export async function createServer(deps: ServerDeps): Promise<FastifyInstance> {
       // forget: a provider can echo part of the header it received back inside
       // its own error message, and a prompt is free text written by a person.
       redact: { paths: [...REDACT_PATHS], censor: '[redacted]' },
+      ...(deps.logTo ? { stream: deps.logTo } : {}),
     },
     trustProxy: config.trustedProxies.length > 0 ? [...config.trustedProxies] : false,
     bodyLimit: 2 * 1024 * 1024,

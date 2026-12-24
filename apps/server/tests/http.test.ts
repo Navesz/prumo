@@ -235,6 +235,31 @@ describe('behind a proxy', () => {
   })
 })
 
+describe('a proxy nobody listed', () => {
+  async function warnings(from: string): Promise<string[]> {
+    const lines: string[] = []
+    await start(
+      { PRUMO_TRUSTED_PROXIES: '10.0.0.5', LOG_LEVEL: 'warn' },
+      { logTo: { write: (line) => void lines.push(line) } },
+    )
+    for (let index = 0; index < 3; index += 1) {
+      const headers = { 'x-forwarded-for': '198.51.100.1' }
+      await ask({ url: '/saude/vivo', remoteAddress: from, headers })
+    }
+    return lines.filter((line) => line.includes('PRUMO_TRUSTED_PROXIES'))
+  }
+
+  it('is named in the log, once, with the address to add', async () => {
+    const lines = await warnings('10.0.0.6')
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('X-Forwarded-For from 10.0.0.6')
+  })
+
+  it('is not somebody who is on the list', async () => {
+    expect(await warnings('10.0.0.5')).toEqual([])
+  })
+})
+
 describe('the address of the instance', () => {
   async function look(publicUrl: string, host: string) {
     await start({ PRUMO_URL_PUBLICA: publicUrl })
