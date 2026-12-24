@@ -21,7 +21,16 @@ export interface Grupo {
   /** Vale abrir: mais de uma oferta, em mais de um provedor. */
   readonly agrupado: boolean
   /**
-   * Dá para comparar DE VERDADE: dois provedores que publicaram preço.
+   * Nenhuma oferta aqui faz uma imagem: é granulação, desfoque, mapa de
+   * profundidade. Custam US$ 1 o milhar e, misturadas, seriam os dez jeitos mais
+   * baratos de "gerar". Ficam atrás de um filtro.
+   */
+  readonly ferramenta: boolean
+  /** Por que não há preço no ranking. Null quando há. */
+  readonly motivo: Motivo | null
+  /**
+   * Dá para comparar DE VERDADE: dois provedores com preço em dia para a mesma
+   * coisa.
    *
    * Não é o mesmo que `agrupado`, e a diferença separa uma promessa cumprida de
    * uma quebrada. Um modelo pode estar em dois provedores com só um publicando
@@ -30,7 +39,11 @@ export interface Grupo {
   readonly comparavel: boolean
   /**
    * Quanto o provedor mais caro cobra em cima do mais barato, cada um no MELHOR
-   * preço que ele publica.
+   * preço que ele publica, na mesma tarefa e no mesmo modo.
+   *
+   * A mesma tarefa importa porque a rota de edição cobra também a imagem que
+   * entra: comparar a edição de um com a geração do outro é achar uma diferença
+   * que não existe.
    *
    * Antes era a razão entre a oferta mais barata e a mais cara do grupo, sem
    * olhar de quem eram — e o fal publica o mesmo modelo em várias rotas com
@@ -38,6 +51,49 @@ export interface Grupo {
    * numa coluna intitulada "provedores".
    */
   readonly fator: number
+}
+
+/** `vencido` é da tela, não da API: há um preço, e ele passou dos trinta dias. */
+export type Motivo = NonNullable<Entry['noCostReason']> | 'vencido'
+
+/** Entra no ranking: tem preço, e o preço está em dia. */
+export function emDia(o: Entry): boolean {
+  return o.costNanoUsd !== null && o.fresh
+}
+
+export function motivoDe(o: Entry): Motivo | null {
+  if (emDia(o)) return null
+  return o.noCostReason ?? 'vencido'
+}
+
+/** Preços em dia, do menor para o maior; depois os vencidos; por último os sem preço. */
+function porPreco(a: Entry, b: Entry): number {
+  const classe = (o: Entry) => (o.costNanoUsd === null ? 2 : o.fresh ? 0 : 1)
+  return classe(a) - classe(b) || Number(a.costNanoUsd) - Number(b.costNanoUsd)
+}
+
+/**
+ * O melhor preço de cada provedor, entre ofertas que fazem a mesma coisa.
+ *
+ * Um preço por provedor: duas rotas do mesmo fal não são duas opções de compra,
+ * são a mesma loja com duas prateleiras. Devolve a primeira tarefa que mais de um
+ * provedor vende, começando pela geração.
+ */
+function melhoresDaMesmaCoisa(ofertas: readonly Entry[]): number[] {
+  const porCoisa = new Map<string, Map<string, number>>()
+
+  for (const o of ofertas.filter(emDia).sort(porPreco)) {
+    for (const tarefa of o.tasks) {
+      const coisa = `${tarefa} ${o.assumes?.mode ?? ''}`
+      const precos = porCoisa.get(coisa) ?? new Map<string, number>()
+      if (!precos.has(o.provider)) precos.set(o.provider, Number(o.costNanoUsd))
+      porCoisa.set(coisa, precos)
+    }
+  }
+
+  const disputadas = [...porCoisa].filter(([, precos]) => precos.size > 1)
+  const escolhida = disputadas.find(([coisa]) => coisa.startsWith('text-to-image')) ?? disputadas[0]
+  return escolhida ? [...escolhida[1].values()] : []
 }
 
 export type Coluna = 'modelo' | 'preco' | 'fator'
@@ -70,22 +126,12 @@ export function agrupar(entries: readonly Entry[]): Grupo[] {
   const grupos: Grupo[] = []
 
   for (const [chave, ofertas] of mapa) {
-    const comPreco = ofertas
-      .filter((o) => o.costNanoUsd !== null)
-      .sort((a, b) => Number(a.costNanoUsd) - Number(b.costNanoUsd))
+    const ordenadas = ofertas.slice().sort(porPreco)
+    const primeira = ordenadas[0]
+    const maisBarata = primeira && emDia(primeira) ? primeira : null
 
-    // Um preço por provedor: o melhor que ele oferece. Duas rotas do mesmo fal
-    // não são duas opções de compra, são a mesma loja com duas prateleiras.
-    const melhorDeCada = new Map<string, number>()
-    for (const o of comPreco) {
-      const valor = Number(o.costNanoUsd)
-      const atual = melhorDeCada.get(o.provider)
-      if (atual === undefined || valor < atual) melhorDeCada.set(o.provider, valor)
-    }
-    const melhores = [...melhorDeCada.values()].sort((x, y) => x - y)
+    const melhores = melhoresDaMesmaCoisa(ofertas)
     const comparavel = melhores.length > 1
-
-    const primeira = ofertas[0]
     const provedores = new Set(ofertas.map((o) => o.provider)).size
 
     grupos.push({
@@ -95,16 +141,14 @@ export function agrupar(entries: readonly Entry[]): Grupo[] {
           ? (primeira.modelLabel ?? '')
           : (primeira?.name ?? ''),
       maker: primeira?.maker ?? null,
-      ofertas: ofertas.slice().sort((a, b) => {
-        if (a.costNanoUsd === null) return 1
-        if (b.costNanoUsd === null) return -1
-        return Number(a.costNanoUsd) - Number(b.costNanoUsd)
-      }),
-      maisBarata: comPreco[0] ?? null,
+      ofertas: ordenadas,
+      maisBarata,
+      ferramenta: ofertas.every((o) => o.tasks.every((t) => t === 'image-tool')),
+      motivo: primeira ? motivoDe(primeira) : null,
       provedores,
       agrupado: ofertas.length > 1 && provedores > 1,
       comparavel,
-      fator: comparavel ? quantasVezes(melhores[0]!, melhores[melhores.length - 1]!) : 1,
+      fator: comparavel ? quantasVezes(Math.min(...melhores), Math.max(...melhores)) : 1,
     })
   }
 
@@ -145,12 +189,14 @@ export function filtrar(
     busca: string
     soComparaveis: boolean
     mostrarSemPreco: boolean
+    mostrarFerramentas: boolean
   },
 ): Grupo[] {
   const agulha = semPontuacao(f.busca.trim())
 
   return grupos.filter((g) => {
     if (f.soComparaveis && !g.comparavel) return false
+    if (g.ferramenta && !f.mostrarFerramentas) return false
     if (f.provedor !== '' && !g.ofertas.some((o) => o.provider === f.provedor)) return false
 
     if (agulha !== '') {

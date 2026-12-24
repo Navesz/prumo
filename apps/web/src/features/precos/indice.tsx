@@ -5,10 +5,11 @@ import { Carregando, EstadoErro, EstadoVazio } from '@/components/padroes/estado
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { api } from '@/api.js'
-import { agrupar, filtrar, ordenar, type Coluna, type Ordem } from './agrupar.js'
+import { agrupar, filtrar, ordenar, type Coluna, type Grupo, type Ordem } from './agrupar.js'
 import { Cartoes } from './cartoes.js'
-import { Filtros, type EstadoDosFiltros } from './filtros.js'
+import { Filtros, SEM_FILTRO, type EstadoDosFiltros } from './filtros.js'
 import { Manchete } from './manchete.js'
+import { COM_CONTAGEM, contarMotivos } from './motivos.js'
 import { Tabela } from './tabela.js'
 
 /**
@@ -19,15 +20,11 @@ import { Tabela } from './tabela.js'
  * afirmar "2,0× mais caro" só era exercível montando React.
  */
 
-const PREMISSA = { width: 1024, height: 1024, steps: 25 } as const
+/** Sem passos: cada modelo roda no número dele, e a linha diz qual foi. */
+const PREMISSA = { width: 1024, height: 1024 } as const
 
 export function Indice() {
-  const [filtros, setFiltros] = useState<EstadoDosFiltros>({
-    provedor: '',
-    busca: '',
-    soComparaveis: false,
-    mostrarSemPreco: false,
-  })
+  const [filtros, setFiltros] = useState<EstadoDosFiltros>(SEM_FILTRO)
   const [ordem, setOrdem] = useState<Ordem>({ coluna: 'preco', desc: false })
   const [aberto, setAberto] = useState<string | null>(null)
   const [buscaEcoada, setBuscaEcoada] = useState('')
@@ -83,11 +80,22 @@ export function Indice() {
     return [...mapa.values()].filter((p) => p.total > 0).sort((a, b) => b.total - a.total)
   }, [entries, grupos, filtros])
 
-  const comPreco = grupos.filter((g) => g.maisBarata !== null)
-  const disputados = grupos.filter((g) => g.comparavel).length
-  const semPreco = grupos.length - comPreco.length
-  const universo = filtros.mostrarSemPreco ? grupos.length : comPreco.length
+  // Quem faz imagem. As ferramentas entram na tabela pelo filtro, e em nenhum destes
+  // números: "o mais barato" não pode ser um filtro de granulação.
+  const geradores = grupos.filter((g) => !g.ferramenta)
+  const comPreco = ordenar(
+    geradores.filter((g) => g.maisBarata !== null),
+    { coluna: 'preco', desc: false },
+  )
+  const disputados = geradores.filter((g) => g.comparavel).length
+  const universo = filtrar(grupos, {
+    ...filtros,
+    provedor: '',
+    busca: '',
+    soComparaveis: false,
+  }).length
   const filtrado = visiveis.length !== universo
+  const vencidos = grupos.length > 0 && grupos.every((g) => g.maisBarata === null)
 
   if (catalogo.isPending) return <Carregando />
 
@@ -116,7 +124,8 @@ export function Indice() {
         aoMudar={(parcial) => setFiltros((atual) => ({ ...atual, ...parcial }))}
         provedores={provedores}
         comparaveis={disputados}
-        semPreco={semPreco}
+        semPreco={geradores.length - comPreco.length}
+        ferramentas={grupos.length - geradores.length}
       />
 
       <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
@@ -133,10 +142,21 @@ export function Indice() {
 
       {visiveis.length === 0 ? (
         <EstadoVazio
-          titulo={filtrado ? 'Nenhum modelo com esses filtros.' : 'O índice está vazio.'}
+          titulo={
+            filtrado
+              ? 'Nenhum modelo com esses filtros.'
+              : vencidos
+                ? 'Nenhum preço em dia.'
+                : 'O índice está vazio.'
+          }
           detalhe={
             filtrado ? (
-              'Os filtros se somam: provedor, busca e os dois interruptores valem ao mesmo tempo.'
+              'Os filtros se somam: provedor, busca e os interruptores valem ao mesmo tempo.'
+            ) : vencidos ? (
+              <>
+                Preço com mais de 30 dias sai do ranking, e o que uma versão antiga leu também. Rode{' '}
+                <code className="font-mono">npm run coletar</code> para ler de novo.
+              </>
             ) : (
               <>
                 Rode <code className="font-mono">npm run coletar</code> para preencher.
@@ -149,14 +169,7 @@ export function Indice() {
                 variant="outline"
                 size="lg"
                 className="min-h-10"
-                onClick={() =>
-                  setFiltros({
-                    provedor: '',
-                    busca: '',
-                    soComparaveis: false,
-                    mostrarSemPreco: false,
-                  })
-                }
+                onClick={() => setFiltros(SEM_FILTRO)}
               >
                 Limpar filtros
               </Button>
@@ -181,9 +194,9 @@ export function Indice() {
         </>
       )}
 
-      <SemPrecoPublicado
+      <ForaDaTabela
         provedores={catalogo.data?.providersWithoutMachineReadablePrices ?? []}
-        quantos={semPreco}
+        grupos={grupos}
       />
     </div>
   )
@@ -195,19 +208,43 @@ export function Indice() {
  * Uma tabela que mostra só o que é fácil de coletar se lê como "estes são todos
  * os preços que existem".
  */
-function SemPrecoPublicado({ provedores, quantos }: { provedores: string[]; quantos: number }) {
+function ForaDaTabela({ provedores, grupos }: { provedores: string[]; grupos: Grupo[] }) {
   if (provedores.length === 0) return null
+
+  const motivos = contarMotivos(grupos.map((g) => g.motivo))
+  const total = motivos.reduce((soma, [, quantos]) => soma + quantos, 0)
 
   return (
     <Alert>
       <Info />
       <AlertTitle>O que ainda não está aqui</AlertTitle>
       <AlertDescription>
-        <strong className="tabular-nums text-foreground">{quantos.toLocaleString('pt-BR')}</strong>{' '}
-        modelos aparecem no catálogo sem preço, porque o provedor não publica. E estes{' '}
-        <strong className="tabular-nums text-foreground">{provedores.length}</strong> não publicam
-        preço em formato nenhum que uma máquina leia: {provedores.join(', ')}. Os preços deles
-        entram à mão, por pull request, com a URL da fonte e a data.
+        {total > 0 && (
+          <>
+            <p>
+              <strong className="tabular-nums text-foreground">
+                {total.toLocaleString('pt-BR')}
+              </strong>{' '}
+              modelos foram lidos e ficaram fora da comparação:
+            </p>
+            <ul className="mt-2 mb-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              {motivos.map(([motivo, quantos]) => (
+                <li key={motivo} className="col-span-2 grid grid-cols-subgrid">
+                  <span className="text-right font-mono tabular-nums text-foreground">
+                    {quantos}
+                  </span>
+                  <span>{COM_CONTAGEM[motivo]}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p>
+          Os preços de outros{' '}
+          <strong className="tabular-nums text-foreground">{provedores.length}</strong> provedores
+          ainda não são lidos: {provedores.join(', ')}. Eles entram à mão, por pull request, com a
+          URL da fonte e a data.
+        </p>
       </AlertDescription>
     </Alert>
   )

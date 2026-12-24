@@ -1,6 +1,9 @@
+import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  // The same alias as apps/web/vite.config.ts, so the code of the page can be tested.
+  resolve: { alias: { '@': fileURLToPath(new URL('./apps/web/src', import.meta.url)) } },
   test: {
     environment: 'node',
     // .test.tsx is included from day one, on purpose. The Herz config sets

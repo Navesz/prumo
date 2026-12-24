@@ -12,8 +12,8 @@ import { cn } from '@/lib/utils'
  * clique. Agora a contagem é do que o clique realmente entrega.
  *
  * O chip "todos" também saiu. Era um botão a mais para desfazer uma coisa só, e
- * não zerava a busca nem os dois booleanos. No lugar entra "Limpar tudo", que
- * aparece quando há o que limpar e limpa os quatro estados.
+ * não zerava a busca nem os booleanos. No lugar entra "Limpar tudo", que aparece
+ * quando há o que limpar e limpa todos os estados.
  */
 
 export interface EstadoDosFiltros {
@@ -21,6 +21,15 @@ export interface EstadoDosFiltros {
   busca: string
   soComparaveis: boolean
   mostrarSemPreco: boolean
+  mostrarFerramentas: boolean
+}
+
+export const SEM_FILTRO: EstadoDosFiltros = {
+  provedor: '',
+  busca: '',
+  soComparaveis: false,
+  mostrarSemPreco: false,
+  mostrarFerramentas: false,
 }
 
 export function Filtros({
@@ -29,15 +38,21 @@ export function Filtros({
   provedores,
   comparaveis,
   semPreco,
+  ferramentas,
 }: {
   estado: EstadoDosFiltros
   aoMudar: (parcial: Partial<EstadoDosFiltros>) => void
   provedores: ReadonlyArray<{ slug: string; nome: string; total: number }>
   comparaveis: number
   semPreco: number
+  ferramentas: number
 }) {
   const temFiltro =
-    estado.provedor !== '' || estado.busca !== '' || estado.soComparaveis || estado.mostrarSemPreco
+    estado.provedor !== '' ||
+    estado.busca !== '' ||
+    estado.soComparaveis ||
+    estado.mostrarSemPreco ||
+    estado.mostrarFerramentas
 
   return (
     <div className="flex flex-col gap-3">
@@ -72,9 +87,7 @@ export function Filtros({
           <Button
             variant="ghost"
             size="lg"
-            onClick={() =>
-              aoMudar({ provedor: '', busca: '', soComparaveis: false, mostrarSemPreco: false })
-            }
+            onClick={() => aoMudar(SEM_FILTRO)}
             className="min-h-10 text-muted-foreground hover:text-foreground"
           >
             <X />
@@ -84,7 +97,7 @@ export function Filtros({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {/* Os dois booleanos vêm primeiro e carregam um check quando ligados:
+        {/* Os booleanos vêm primeiro e carregam um check quando ligados:
             eles somam-se ao filtro de provedor em vez de trocar de faceta, e a
             forma tem de dizer isso antes do clique. */}
         {comparaveis > 0 && (
@@ -105,7 +118,18 @@ export function Filtros({
             contagem={semPreco}
             marcavel
           >
-            sem preço publicado
+            sem preço por imagem
+          </Chip>
+        )}
+
+        {ferramentas > 0 && (
+          <Chip
+            ativo={estado.mostrarFerramentas}
+            aoClicar={() => aoMudar({ mostrarFerramentas: !estado.mostrarFerramentas })}
+            contagem={ferramentas}
+            marcavel
+          >
+            ferramentas de imagem
           </Chip>
         )}
 
