@@ -6,7 +6,6 @@
   "description": "HTTP, worker and SSE in one binary, selected by PRUMO_PAPEL.",
   "main": "./dist/main.js",
   "scripts": {
-    "dev": "node --watch --experimental-strip-types src/main.ts",
     "build": "tsc -b",
     "clean": "rm -rf dist *.tsbuildinfo"
   },

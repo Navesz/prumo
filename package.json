@@ -20,8 +20,8 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace @prumo/server",
-    "dev:web": "npm run dev --workspace @prumo/web",
+    "dev": "node --env-file-if-exists=.env scripts/dev.mjs",
+    "dev:web": "tsc -b packages/contract && npm run dev --workspace @prumo/web",
     "build": "npm run build --workspace @prumo/contract && npm run build --workspace @prumo/web && npm run build --workspace @prumo/server",
     "instrucoes": "node .ai/gerar.mjs --verificar",
     "formato": "prettier --check .",
@@ -31,13 +31,13 @@
     "fronteiras": "depcruise apps packages --config .dependency-cruiser.cjs",
     "test": "vitest run",
     "test:observar": "vitest",
-    "migrar": "node --experimental-strip-types apps/server/src/db/migrate.ts",
+    "migrar": "tsc -b apps/server && node --env-file-if-exists=.env scripts/migrar.mjs",
     "verificar": "node ferramental/verificar/verificar.mjs",
     "portao": "node ferramental/portao/provar-portao.mjs",
     "segredo": "node ferramental/segredo/varrer-segredo.mjs",
     "backup": "node scripts/backup.mjs",
     "preparar": "node ferramental/hooks/instalar.mjs",
-    "coletar": "node scripts/coletar.mjs"
+    "coletar": "tsc -b apps/server && node --env-file-if-exists=.env scripts/coletar.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

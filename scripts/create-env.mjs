@@ -10,17 +10,26 @@
 // No dependency, so it runs before `npm ci` and on a machine that only has Docker
 // and any recent Node.
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 
 const SECRETS = ['PRUMO_KEK', 'PRUMO_PEPPER']
 
-if (!existsSync('.env.example')) {
+function readIfThere(path) {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch (error) {
+    if (error.code === 'ENOENT') return null
+    throw error
+  }
+}
+
+const existing = readIfThere('.env')
+let text = existing ?? readIfThere('.env.example')
+if (text === null) {
   process.stderr.write('No .env.example here. Run this from the root of the repository.\n')
   process.exit(1)
 }
 
-const isNew = !existsSync('.env')
-let text = readFileSync(isNew ? '.env.example' : '.env', 'utf8')
 const written = []
 
 for (const name of SECRETS) {
@@ -39,11 +48,11 @@ for (const name of SECRETS) {
 if (written.length === 0) {
   process.stdout.write('.env already has PRUMO_KEK and PRUMO_PEPPER. Nothing changed.\n')
 } else {
-  // Readable by its owner only. Applies when the file is created; an existing one
-  // keeps the permissions somebody chose for it.
-  writeFileSync('.env', text, { mode: 0o600 })
+  // `wx` refuses to replace a .env that appeared since it was read. The mode, owner
+  // only, applies to a new file; an existing one keeps what somebody chose for it.
+  writeFileSync('.env', text, { mode: 0o600, flag: existing === null ? 'wx' : 'w' })
   process.stdout.write(
-    `${isNew ? 'Created' : 'Updated'} .env with a new ${written.join(' and ')}.\n`,
+    `${existing === null ? 'Created' : 'Updated'} .env with a new ${written.join(' and ')}.\n`,
   )
   if (written.includes('PRUMO_KEK')) {
     process.stdout.write(
