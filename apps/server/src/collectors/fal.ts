@@ -6,7 +6,7 @@ import type {
   Unpriced,
 } from './index.js'
 import { getJson, getText, mapWithLimit, usdToNano } from './index.js'
-import { readPriceSentence } from './price-sentence.js'
+import { readPriceSentence, type Route } from './price-sentence.js'
 
 /**
  * fal.ai, in two reads.
@@ -110,6 +110,22 @@ async function listModels(fetchImpl: typeof globalThis.fetch, errors: string[]) 
   return listed
 }
 
+/**
+ * Routes billed "per request" or "per generation" where that is one picture.
+ *
+ * Each page was read on 2026-12-24: one picture goes in, and no parameter asks for more
+ * than one back. (The SAM routes can return several masks of it for the same price.)
+ * Any other route billed that way has no price here, because fal also calls a run that
+ * returns four pictures one generation.
+ */
+const ONE_PICTURE_PER_RUN = new Set([
+  'fal-ai/ideogram/object-removal',
+  'fal-ai/sam-3/image',
+  'fal-ai/sam-3-1/image',
+  'fal-ai/sam-3-1/image-rle',
+  'hitem3d/hi3d/image-to-relief',
+])
+
 interface Priced {
   readonly price: CollectedPrice | Unpriced
   readonly source: string
@@ -121,7 +137,10 @@ async function priceOf(
   fetchImpl: typeof globalThis.fetch,
 ): Promise<Priced> {
   const page = `https://fal.ai/models/${id}`
-  const takesPicture = category === 'image-to-image'
+  const route = {
+    takesPicture: category === 'image-to-image',
+    onePerRun: ONE_PICTURE_PER_RUN.has(id),
+  }
 
   if (item.hidePricing === true) {
     return {
@@ -133,13 +152,13 @@ async function priceOf(
 
   const sentence = typeof item.pricingInfoOverride === 'string' ? item.pricingInfoOverride : ''
   if (sentence.trim() !== '') {
-    return { price: readPriceSentence(sentence, takesPicture), source: page, method: 'api' }
+    return { price: readPriceSentence(sentence, route), source: page, method: 'api' }
   }
 
   const source = `${page}/llms.txt`
   const billing = typeof item.billingMessage === 'string' ? item.billingMessage : ''
   return {
-    price: readPricePage(await getText(source, fetchImpl), billing, takesPicture),
+    price: readPricePage(await getText(source, fetchImpl), billing, route),
     source,
     method: 'doc',
   }
@@ -163,7 +182,7 @@ const ROUNDED_UP = /^Images are billed by rounding up to the nearest megapixel\.
 export function readPricePage(
   page: string,
   billingMessage: string,
-  takesPicture: boolean,
+  route: Route,
 ): CollectedPrice | Unpriced {
   const section = /^## Pricing[^\n]*\n([\s\S]*?)(?=^## )/m.exec(`${page}\n## `)?.[1]?.trim() ?? ''
   if (section === '') {
@@ -181,7 +200,7 @@ export function readPricePage(
   if (rows.length === 0) {
     return readPriceSentence(
       section.replace(/For more details, see \[[^\]]*\]\([^)]*\)\.?/, ''),
-      takesPicture,
+      route,
     )
   }
 

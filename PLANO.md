@@ -6,7 +6,7 @@
 **Estado:** **M0, M1 e M2 fechados. O índice de preço está no ar, público, sem
 conta e sem chave.** Portão provado, Postgres de verdade, cofre com envelope
 AES-256-GCM e RLS de papel restrito, três coletores (fal, DeepInfra, OpenRouter)
-e 608 modelos no catálogo, 461 deles com o custo de uma imagem. **Nenhuma geração
+e 608 modelos no catálogo, 469 deles com o custo de uma imagem. **Nenhuma geração
 ainda** — é o próximo marco.
 
 O `docker compose up` do M1 é provado no CI: o job `compose-smoke` roda os comandos
@@ -20,6 +20,8 @@ original, e a diferença é deliberada, não deriva.
 **Onde a comparação entre provedores está hoje:** quinze modelos têm preço em dia em
 dois provedores, lidos em 24/12/2026. As maiores diferenças são FLUX.2 [klein] 4B e
 FLUX.1 [dev] (2,8× cada) e FLUX.2 [klein] 9B (2,5×); cinco custam o mesmo nos dois.
+A DeepInfra desliga quatro dos quinze em 31/01/2027: FLUX.1 [schnell], FLUX.1 [dev],
+FLUX.2 [dev] e FLUX.2 [klein] 4B. A tela ainda não avisa.
 Antes disto a conta era três, e as três estavam erradas: FLUX.2 [pro] "2,0×" custa o
 mesmo na fal e na DeepInfra, e os dois [klein] punham a edição de um, sem contar a
 imagem de entrada, contra a geração do outro.

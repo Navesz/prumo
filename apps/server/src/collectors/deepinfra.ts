@@ -23,7 +23,9 @@ import { getJson, getText, usdToNano } from './index.js'
  * - `full` is a price list in words, and it wins over the unit. Seedream-5.0-Pro carries
  *   a unit of 9.9 cents and costs $0.0495 at the reference size.
  * - `usage_from_cost` means the maker's price is passed through and the unit is not it.
- *   FLUX-2-pro carries 1.5 cents, and its page says the first megapixel is $0.03.
+ *   FLUX-2-pro carries 1.5 cents and its page opens with "$0.015 / image *". The asterisk
+ *   says "Price depends on the size. Details below", and below it the first megapixel is
+ *   $0.03 and each one after it $0.015.
  *
  * This collector used to read only the first line of that list. It showed FLUX.1
  * [schnell] four times too cheap and FLUX.2 [pro] at half price, and announced the second
@@ -337,6 +339,6 @@ export function readMegapixelSchedule(html: string): CollectedPrice | Unpriced {
       firstNano: first,
       perExtraMegapixelNano: extra,
     },
-    note: 'the page does not say how a partial megapixel is billed',
+    note: 'from the pricing section of the page, not from its headline; how a partial megapixel is billed is not said',
   }
 }

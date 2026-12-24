@@ -23,6 +23,8 @@ import { deepInfra, pricePages, recorded, sentences } from './recorded-providers
  */
 
 const NOW = new Date('2026-12-24T12:00:00Z')
+/** A route that runs from a text alone. */
+const GENERATES = { takesPicture: false }
 
 /** nano-USD for one 1024x1024 image, or the reason there is none. */
 function cost(price: CollectedPrice | Unpriced, size = 1024): bigint | string {
@@ -40,7 +42,7 @@ const sentence = (id: string): CollectedPrice | Unpriced => {
     (m) => m.id === id,
   )
   if (!found?.pricingInfoOverride) throw new Error(`no sentence recorded for ${id}`)
-  return readPriceSentence(found.pricingInfoOverride, takesPicture)
+  return readPriceSentence(found.pricingInfoOverride, { takesPicture })
 }
 
 describe('fal: a price written as a sentence', () => {
@@ -125,14 +127,14 @@ describe('fal: a price written as a sentence', () => {
 
   it('refuses a text with one sentence it cannot explain', () => {
     const known = 'Your request will cost **$0.04** per image.'
-    expect(cost(readPriceSentence(known, false))).toBe(40_000_000n)
+    expect(cost(readPriceSentence(known, GENERATES))).toBe(40_000_000n)
 
     for (const extra of [
       'A platform fee of $0.02 applies to every request.',
       'Prices double on weekends.',
       'Your request will cost $0.01 per image.',
     ]) {
-      expect(cost(readPriceSentence(`${known} ${extra}`, false))).toBe('published_not_parsed')
+      expect(cost(readPriceSentence(`${known} ${extra}`, GENERATES))).toBe('published_not_parsed')
     }
   })
 
@@ -141,7 +143,7 @@ describe('fal: a price written as a sentence', () => {
       cost(
         readPriceSentence(
           `Your request will cost **$0.05** per megapixel. For example, a 1920x1080 image will cost **${example}**.`,
-          false,
+          GENERATES,
         ),
       )
 
@@ -152,10 +154,36 @@ describe('fal: a price written as a sentence', () => {
     expect(reads('$0.098')).toBe('not_verified')
   })
 
-  it('says why, for every sentence it does not turn into a price', () => {
+  it('takes a token price at the one size the page works out', () => {
+    // 1,024 tokens at $34 per million. No other size is stated, so there is no other price.
+    const mai = sentence('microsoft/mai-image-2.7/text-to-image')
+    expect(cost(mai)).toBe(34_816_000n)
+    expect(cost(mai, 2048)).toBe('size_not_offered')
+    expect(cost(mai, 768)).toBe('size_not_offered')
+
+    const wrong = sentences['text-to-image']
+      .find((m) => m.id === 'microsoft/mai-image-2.7/text-to-image')
+      ?.pricingInfoOverride?.replace('$34 per', '$35 per')
+    expect(cost(readPriceSentence(wrong ?? '', GENERATES))).toBe('billed_per_token')
+  })
+
+  it('takes "per request" as one picture only on routes that return one', async () => {
+    const models = byId(await falCollector.collect(recorded, NOW))
+    const priceOf = (id: string) =>
+      cost(models.get(id)?.price ?? { reason: 'not_verified', detail: '' })
+
+    expect(priceOf('fal-ai/ideogram/object-removal')).toBe(30_000_000n)
+    expect(priceOf('fal-ai/sam-3/image')).toBe(5_000_000n)
+    expect(cost(readPriceSentence('Your request will cost $0.03 per generation.', GENERATES))).toBe(
+      'published_not_parsed',
+    )
+  })
+
+  it('says why, for every sentence it does not turn into a price', async () => {
+    const models = byId(await falCollector.collect(recorded, NOW))
     const counts: Record<string, number> = {}
     for (const { id } of [...sentences['text-to-image'], ...sentences['image-to-image']]) {
-      const price = sentence(id)
+      const price = models.get(id)!.price
       const kind = isUnpriced(price) ? price.reason : 'priced'
       counts[kind] = (counts[kind] ?? 0) + 1
       if (isUnpriced(price)) {
@@ -166,16 +194,19 @@ describe('fal: a price written as a sentence', () => {
     // Of 213 sentences. The pattern matcher before this one priced 72, five of them wrong
     // enough to be in the first test of this file.
     expect(counts).toEqual({
-      priced: 146,
-      billed_per_token: 30,
+      priced: 154,
+      billed_per_token: 28,
       billed_by_time: 4,
-      published_not_parsed: 33,
+      published_not_parsed: 27,
     })
   })
 
   it('reads every wording it claims to know', () => {
     for (const wording of KNOWN_WORDINGS) {
-      expect(isUnpriced(readPriceSentence(wording, false)), wording).toBe(false)
+      expect(
+        isUnpriced(readPriceSentence(wording, { takesPicture: false, onePerRun: true })),
+        wording,
+      ).toBe(false)
     }
   })
 })
@@ -207,9 +238,9 @@ describe('fal: a price in the model page', () => {
     const rounded = 'Images are billed by rounding up to the nearest megapixel.'
 
     // 1536x1536 is 2.25 megapixels.
-    expect(cost(readPricePage(page, rounded, false), 1536)).toBe(9_000_000n)
-    expect(cost(readPricePage(page, '', false), 1536)).toBe(6_750_000n)
-    expect(cost(readPricePage(page, 'Negative prompts cost twice.', false))).toBe(
+    expect(cost(readPricePage(page, rounded, GENERATES), 1536)).toBe(9_000_000n)
+    expect(cost(readPricePage(page, '', GENERATES), 1536)).toBe(6_750_000n)
+    expect(cost(readPricePage(page, 'Negative prompts cost twice.', GENERATES))).toBe(
       'published_not_parsed',
     )
   })

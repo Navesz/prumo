@@ -34,6 +34,14 @@ const SIZE = String.raw`(\d+ x \d+|\d+(?:\.\d+)?K)`
 
 type Reading = CollectedPrice | null
 
+/** What the text does not say and changes how it reads. */
+export interface Route {
+  /** It cannot run without a picture, so a price "of input and output" counts one. */
+  readonly takesPicture: boolean
+  /** One run takes one picture and returns one, so "per request" is per picture. */
+  readonly onePerRun?: boolean
+}
+
 /** Takes the formatting out and leaves one way to write each thing. */
 export function plainText(text: string): string {
   return text
@@ -53,6 +61,11 @@ function sentences(text: string): string[] {
     text
       // One schedule written as two sentences.
       .replace(/(\$\d+(?:\.\d+)?)\. Each additional megapixel will cost/g, '$1, then')
+      // A rate, and what it comes to at one size.
+      .replace(
+        /image output tokens\. A (\d+ x \d+) output uses/,
+        'image output tokens; a $1 output uses',
+      )
       // Another one, with the fee for a second and third picture written into both halves.
       .replace(/ ?\+ \$\(0\.\d+ x number of additional input images\)/g, '')
       .replace(
@@ -149,20 +162,20 @@ function cheapest(modes: ReadonlyArray<{ mode: string; nano: bigint }>) {
 interface Template {
   /** What this wording looks like, for whoever reads the list. */
   readonly example: string
-  read(sentence: string, takesPicture: boolean): Reading
+  read(sentence: string, route: Route): Reading
 }
 
 function template(
   example: string,
   pattern: string,
-  read: (match: RegExpExecArray, takesPicture: boolean) => Reading,
+  read: (match: RegExpExecArray, route: Route) => Reading,
 ): Template {
   const whole = new RegExp(`^${pattern}$`, 'i')
   return {
     example,
-    read: (sentence, takesPicture) => {
+    read: (sentence, route) => {
       const match = whole.exec(sentence)
-      return match ? read(match, takesPicture) : null
+      return match ? read(match, route) : null
     },
   }
 }
@@ -217,6 +230,40 @@ const PRICES: readonly Template[] = [
   ),
 
   template(
+    'Your request will cost $0.03 per generation',
+    `${COSTS} ${USD} per (?:request|generation)`,
+    (m, { onePerRun }) => (onePerRun === true ? perImage(m[1]) : null),
+  ),
+  template(
+    'Billing is calculated from token usage at $5 per million text input tokens and $34 per million image output tokens; a 1024 x 1024 output uses 1024 image tokens, costing $0.034816 before input tokens',
+    `Billing is calculated from token usage at ${USD} per million text input tokens and ${USD} per million image output tokens; a ${SIZE} output uses (\\d+) image tokens, costing ${USD} before (?:text )?input tokens`,
+    (m) => {
+      const cost = nano(m[5])
+      if (cost * 1_000_000n !== nano(m[2]) * BigInt(m[4] ?? '0')) return null
+      // Nothing says how many tokens another size uses, so this holds for this one only.
+      const pixels = pixelsOf(m[3] ?? '')
+      return {
+        basis: 'formula',
+        unitNano: cost,
+        formula: {
+          kind: 'by_size',
+          tiers: [{ upToPixels: pixels, fromPixels: pixels, nano: cost }],
+        },
+        note: 'the prompt is billed per token on top, and the total is rounded up to $0.0001',
+      }
+    },
+  ),
+  template(
+    'Your request will cost $0.04 per megapixel, returning all five map types at the same size as your input',
+    `${COSTS} ${USD} per megapixel, returning all five map types at the same size as your input`,
+    (m) => ({
+      basis: 'per_megapixel',
+      unitNano: nano(m[1]),
+      note: 'one run returns five texture maps',
+    }),
+  ),
+
+  template(
     'Your request will cost $0.03 per megapixel',
     `(?:${COSTS} )?${USD} per megapixel(?: of each generated image \\(a 1024 x 1024 image is 1 megapixel\\))?`,
     (m) => ({ basis: 'per_megapixel', unitNano: nano(m[1]) }),
@@ -229,7 +276,7 @@ const PRICES: readonly Template[] = [
   template(
     'Your request will cost $0.05 per megapixel on both input and output side, rounded up to the nearest megapixel',
     `${COSTS} ${USD} per megapixel on both input and output side, rounded up to the nearest megapixel`,
-    (m, takesPicture) =>
+    (m, { takesPicture }) =>
       startedMegapixels(nano(m[1]), takesPicture ? { inputImageNano: nano(m[1]) } : {}),
   ),
   template(
@@ -252,12 +299,12 @@ const PRICES: readonly Template[] = [
   template(
     'Pricing starts at $0.03 for the first output megapixel, plus $0.015 per additional input or output megapixel, with megapixels rounded up',
     `(?:Pricing starts at|${COSTS}) ${USD} for the first (?:output megapixel|megapixel of output),? plus ${USD} per (?:additional input or output megapixel|extra megapixel(?: of input and output)?)(?:,? (?:with megapixels rounded up|(rounded up) to the nearest megapixel))?`,
-    (m, takesPicture) => firstMegapixel(m[1], m[2], takesPicture, / rounded up/.test(m[0])),
+    (m, { takesPicture }) => firstMegapixel(m[1], m[2], takesPicture, / rounded up/.test(m[0])),
   ),
   template(
     'The first processed megapixel will cost $0.07, then $0.03',
     `The first processed megapixel will cost ${USD}, then ${USD}`,
-    (m, takesPicture) => ({
+    (m, { takesPicture }) => ({
       ...firstMegapixel(m[1], m[2], takesPicture, false),
       note: 'the page does not say how a partial megapixel is billed',
     }),
@@ -453,6 +500,7 @@ const LEAVES_THE_PRICE_ALONE: readonly RegExp[] = [
   /^You pay for each image returned, so /i,
   /^Generating multiple images multiplies the cost by the number of images$/i,
   /^Failed requests are not charged$/i,
+  /^The total request cost is rounded up to the nearest \$0\.0001$/i,
   /^Input images will be resized to 1MP$/i,
   /^Input images counted as processed megapixel$/i,
   /^For this pricing schedule, 1 megapixel is 1024 x 1024 pixels$/i,
@@ -536,7 +584,7 @@ const NOT_UNDERSTOOD: Unpriced = {
   detail: 'the price is written in words this index does not know how to read yet',
 }
 
-export function readPriceSentence(raw: string, takesPicture: boolean): CollectedPrice | Unpriced {
+export function readPriceSentence(raw: string, route: Route): CollectedPrice | Unpriced {
   const text = plainText(raw)
   const found: CollectedPrice[] = []
   let explained = true
@@ -544,10 +592,7 @@ export function readPriceSentence(raw: string, takesPicture: boolean): Collected
   for (const sentence of sentences(text)) {
     if (LEAVES_THE_PRICE_ALONE.some((known) => known.test(sentence))) continue
 
-    const price = PRICES.reduce<Reading>(
-      (hit, one) => hit ?? one.read(sentence, takesPicture),
-      null,
-    )
+    const price = PRICES.reduce<Reading>((hit, one) => hit ?? one.read(sentence, route), null)
     if (price) found.push(price)
     else explained = false
   }

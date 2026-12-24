@@ -80,6 +80,8 @@ export type PriceFormula =
 export interface SizeTier {
   /** The largest output this price covers. Null means any larger size. */
   readonly upToPixels: number | null
+  /** The smallest one, when the provider states a price for a single size and no rule. */
+  readonly fromPixels?: number
   readonly nano: bigint
 }
 
@@ -312,7 +314,7 @@ function evaluate(
 
     case 'by_size': {
       const tier = formula.tiers.find((t) => t.upToPixels === null || pixels <= t.upToPixels)
-      if (!tier) {
+      if (!tier || pixels < (tier.fromPixels ?? 0)) {
         return {
           comparable: false,
           code: 'size_not_offered',

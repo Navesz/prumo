@@ -53,13 +53,13 @@ seção vai dizer isso com um número de versão.
 arredondamento.** Dois provedores, um catálogo em comum, lidos das próprias páginas
 públicas de preço em 24/12/2026:
 
-| Modelo, 1024×1024 | [DeepInfra](https://deepinfra.com/models/text-to-image)               | [fal](https://fal.ai/pricing)    | Diferença                                  |
-| ----------------- | --------------------------------------------------------------------- | -------------------------------- | ------------------------------------------ |
-| FLUX.2 [klein] 4B | `$0.014 × (w/1024) × (h/1024)`                                        | US$ 0,005 / megapixel            | **2,8×**                                   |
-| FLUX.1 [dev]      | `$0.009 × (w/1024) × (h/1024) × (passos/25)` → US$ 0,009 em 25 passos | US$ 0,025 / megapixel            | **2,8×**                                   |
-| FLUX.1 [schnell]  | `$0.0005 × (w/1024) × (h/1024) × passos` → US$ 0,0020 em 4 passos     | US$ 0,003 / megapixel            | **1,5×**                                   |
-| FLUX.2 [pro]      | US$ 0,03 pelo primeiro megapixel                                      | US$ 0,03 pelo primeiro megapixel | mesmo preço                                |
-| FLUX1.1 [pro]     | US$ 0,04 / imagem                                                     | US$ 0,04 / **megapixel**         | igual em 1 MP, **2×** de diferença em 2 MP |
+| Modelo, 1024×1024 | [DeepInfra](https://deepinfra.com/models/text-to-image)                           | [fal](https://fal.ai/pricing)       | Diferença                                  |
+| ----------------- | --------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------ |
+| FLUX.2 [klein] 9B | `$0.015 × (w/1024) × (h/1024)`                                                    | US$ 0,006 / megapixel               | **2,5×**                                   |
+| FLUX.1 [schnell]  | `$0.0005 × (w/1024) × (h/1024) × passos` → US$ 0,0020 em 4 passos, até 31/01/2027 | US$ 0,003 / megapixel               | **1,5×**                                   |
+| Seedream 5.5      | US$ 0,023 até 1.5K, US$ 0,04025 até 2K                                            | US$ 0,03 até 1.5K, US$ 0,0525 em 2K | **1,3×**                                   |
+| FLUX.2 [pro]      | US$ 0,03 pelo primeiro megapixel                                                  | US$ 0,03 pelo primeiro megapixel    | mesmo preço                                |
+| FLUX1.1 [pro]     | US$ 0,04 / imagem                                                                 | US$ 0,04 / **megapixel**            | igual em 1 MP, **2×** de diferença em 2 MP |
 
 Lidos da página de cada modelo, nunca chamados com chave real, nunca medidos. Podem já
 estar velhos enquanto você lê, que é exatamente a razão de toda linha de preço do Prumo

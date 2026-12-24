@@ -23,7 +23,9 @@ of what the page said.
 **What a collector does not understand, it does not price.** A price written in words is
 accepted only when every sentence around it is explained. Where the provider works an
 example, the price that was read has to give the same result. Where two statements of the
-same provider disagree, there is no price.
+same provider disagree and neither says which one holds, there is no price. (DeepInfra's
+page for FLUX.2 [pro] opens with "$0.015 / image *". It does say: the asterisk is "Price
+depends on the size. Details below", and the details put the first megapixel at $0.03.)
 
 **A missing price says which kind of missing it is.** Six reasons, in the API and on the
 screen: not published, published in a form that is not one image, billed per token,
@@ -52,8 +54,8 @@ The contract goes to 0.3.0: `noCostReason` and `assumes` on each entry, and `ste
 optional, meaning "each model at its own".
 
 Both versions were run on the same recorded answers. The old one put a cost on 120
-models: 74 kept their number, 27 got another one, 13 no longer exist, and 6 have no price
-that can be stated. The new one puts a cost on 461. Most of the difference comes from
+models: 75 kept their number, 27 got another one, 13 no longer exist, and 5 have no price
+that can be stated. The new one puts a cost on 469. Most of the difference comes from
 fal's `llms.txt` pages, which fal documents as the place of the exact, current price.
 
 Models with a price at two providers went from 3 to 15. None of the three was a true
@@ -71,8 +73,8 @@ comparison.
 
 ## Reconsider if
 
-- More than **60 of fal's price sentences** are unread for reasons other than tokens and
-  GPU time, counted by the test over the recorded payload when it is refreshed. It was 33
-  on the day of this record. Then read the numbers from fal's pricing API, which needs a
+- More than **60 of fal's price sentences** have no price, counted by the test over the
+  recorded payload when it is refreshed. It was 59 of 213 on the day of this record, 28 of
+  them billed per token. Then read the numbers from fal's pricing API, which needs a
   key, instead of the text.
 - A sample of **ten random rows** finds one that does not match its source page.

@@ -53,13 +53,13 @@ this section will say so with a version number.
 difference.** Two providers, one shared catalogue, read from their own public price pages
 on 2026-12-24:
 
-| Model, 1024×1024  | [DeepInfra](https://deepinfra.com/models/text-to-image)          | [fal](https://fal.ai/pricing) | Gap                                 |
-| ----------------- | ---------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| FLUX.2 [klein] 4B | `$0.014 × (w/1024) × (h/1024)`                                   | $0.005 / megapixel            | **2.8×**                            |
-| FLUX.1 [dev]      | `$0.009 × (w/1024) × (h/1024) × (steps/25)` → $0.009 at 25 steps | $0.025 / megapixel            | **2.8×**                            |
-| FLUX.1 [schnell]  | `$0.0005 × (w/1024) × (h/1024) × steps` → $0.0020 at 4 steps     | $0.003 / megapixel            | **1.5×**                            |
-| FLUX.2 [pro]      | $0.03 for the first megapixel                                    | $0.03 for the first megapixel | same price                          |
-| FLUX1.1 [pro]     | $0.04 / image                                                    | $0.04 / **megapixel**         | equal at 1 MP, **2×** apart at 2 MP |
+| Model, 1024×1024  | [DeepInfra](https://deepinfra.com/models/text-to-image)                        | [fal](https://fal.ai/pricing)   | Gap                                 |
+| ----------------- | ------------------------------------------------------------------------------ | ------------------------------- | ----------------------------------- |
+| FLUX.2 [klein] 9B | `$0.015 × (w/1024) × (h/1024)`                                                 | $0.006 / megapixel              | **2.5×**                            |
+| FLUX.1 [schnell]  | `$0.0005 × (w/1024) × (h/1024) × steps` → $0.0020 at 4 steps, until 2027-01-31 | $0.003 / megapixel              | **1.5×**                            |
+| Seedream 5.5      | $0.023 up to 1.5K, $0.04025 up to 2K                                           | $0.03 up to 1.5K, $0.0525 at 2K | **1.3×**                            |
+| FLUX.2 [pro]      | $0.03 for the first megapixel                                                  | $0.03 for the first megapixel   | same price                          |
+| FLUX1.1 [pro]     | $0.04 / image                                                                  | $0.04 / **megapixel**           | equal at 1 MP, **2×** apart at 2 MP |
 
 Read from each model's page, never called with a real key, never measured. They may
 already be stale as you read this, which is the whole reason every price row in Prumo
