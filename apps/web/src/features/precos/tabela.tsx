@@ -9,9 +9,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatarPorMil } from '@/preco.js'
-import type { Coluna, Grupo, Ordem } from './agrupar.js'
+import { emDia, motivoDe, type Coluna, type Grupo, type Ordem } from './agrupar.js'
 import { CabecalhoOrdenavel } from './cabecalho-ordenavel.js'
-import { Etiquetas, Preco, Procedencia, Provedores } from './celulas.js'
+import { Caminho, Etiquetas, Preco, Procedencia, Provedores, Suposicoes } from './celulas.js'
+import { NO_LUGAR_DO_PRECO } from './motivos.js'
 
 /**
  * A tabela, acima de `md`.
@@ -109,8 +110,8 @@ function Linha({
 }) {
   // Ofertas com preço primeiro; as sem preço vão depois de um divisor, porque
   // "2 provedores" onde só um publica preço não é uma comparação.
-  const comPreco = grupo.ofertas.filter((o) => o.costNanoUsd !== null)
-  const semPreco = grupo.ofertas.filter((o) => o.costNanoUsd === null)
+  const comPreco = grupo.ofertas.filter(emDia)
+  const semPreco = grupo.ofertas.filter((o) => !emDia(o))
 
   return (
     <>
@@ -128,7 +129,7 @@ function Linha({
         </TableHead>
 
         <TableCell className="px-2 py-3 text-right align-top">
-          <Preco entrada={grupo.maisBarata} faixa={faixa} />
+          <Preco entrada={grupo.maisBarata} motivo={grupo.motivo} faixa={faixa} />
         </TableCell>
 
         <TableCell className="px-2 py-3 align-top whitespace-normal">
@@ -136,7 +137,7 @@ function Linha({
         </TableCell>
 
         <TableCell className="px-2 py-3 align-top whitespace-normal">
-          <Procedencia entrada={grupo.maisBarata} />
+          <Procedencia entrada={grupo.ofertas[0] ?? null} />
         </TableCell>
       </TableRow>
 
@@ -146,14 +147,17 @@ function Linha({
             <TableRow key={oferta.modelId} className="border-border bg-muted/40">
               <TableHead
                 scope="row"
-                className="h-auto py-2 pr-2 pl-8 text-left text-xs font-normal whitespace-normal text-muted-foreground"
+                className="h-auto py-2 pr-2 pl-8 text-left align-top text-xs font-normal whitespace-normal text-muted-foreground"
               >
-                {oferta.name}
+                <span className="block">{oferta.name}</span>
+                {/* O mesmo título em duas rotas, com dois preços, é comum no fal. */}
+                {oferta.modelId.endsWith(`:${oferta.name}`) ? null : <Caminho entrada={oferta} />}
               </TableHead>
-              <TableCell className="px-2 py-2 text-right font-mono text-xs tabular-nums">
+              <TableCell className="px-2 py-2 text-right align-top font-mono text-xs tabular-nums">
                 {formatarPorMil(oferta.costNanoUsd!)}
+                <Suposicoes entrada={oferta} />
               </TableCell>
-              <TableCell className="px-2 py-2 text-xs">{oferta.providerName}</TableCell>
+              <TableCell className="px-2 py-2 align-top text-xs">{oferta.providerName}</TableCell>
               <TableCell className="px-2 py-2 whitespace-normal">
                 <Procedencia entrada={oferta} />
               </TableCell>
@@ -165,8 +169,11 @@ function Linha({
               <TableCell colSpan={4} className="px-2 py-2 whitespace-normal">
                 <Separator className="mb-2" />
                 <span className="text-xs text-muted-foreground">
-                  Também oferecido, sem preço publicado:{' '}
-                  {semPreco.map((o) => `${o.providerName} · ${o.name}`).join(' · ')}
+                  Também oferecido, fora da comparação:{' '}
+                  {semPreco
+                    .map((o) => `${o.providerName}, ${NO_LUGAR_DO_PRECO[motivoDe(o)!]}`)
+                    .filter((texto, i, todos) => todos.indexOf(texto) === i)
+                    .join(' · ')}
                 </span>
               </TableCell>
             </TableRow>

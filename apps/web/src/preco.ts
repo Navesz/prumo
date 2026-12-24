@@ -104,6 +104,7 @@ export function nomeDaTarefa(tarefa: string): string {
     outpainting: 'outpaint',
     upscale: 'upscale',
     edit: 'edição',
+    'image-tool': 'ferramenta',
   }
   return nomes[tarefa] ?? tarefa
 }

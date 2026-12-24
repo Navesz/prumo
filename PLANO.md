@@ -6,19 +6,28 @@
 **Estado:** **M0, M1 e M2 fechados. O índice de preço está no ar, público, sem
 conta e sem chave.** Portão provado, Postgres de verdade, cofre com envelope
 AES-256-GCM e RLS de papel restrito, três coletores (fal, DeepInfra, OpenRouter)
-e 648 modelos no catálogo. **Nenhuma geração ainda** — é o próximo marco.
+e 608 modelos no catálogo, 469 deles com o custo de uma imagem. **Nenhuma geração
+ainda** — é o próximo marco.
+
+O `docker compose up` do M1 é provado no CI: o job `compose-smoke` roda os comandos
+do README, cria a conta, derruba o banco e restaura um backup.
 
 O índice foi antecipado a pedido, fora da ordem da tabela abaixo (lá ele é M6):
 sem ver o preço de tudo, ninguém sabe de qual provedor vale a pena colar a chave.
 A tela usa o rótulo **M3** por causa disso; a tabela de marcos guarda a ordem
 original, e a diferença é deliberada, não deriva.
 
-**Onde a comparação entre provedores está hoje:** três variantes de modelo têm
-preço em mais de um provedor — FLUX.2 [klein] 4B (1,6×), 9B (1,4×) e [pro]
-(2,0×). Três é pouco e é o número honesto: dez dos treze provedores não publicam
-preço legível por máquina, e a regra de identidade recusa todo casamento que ela
-não consegue explicar. Ela chegou a dizer doze, e nove daqueles comparavam
-modelos diferentes.
+**Onde a comparação entre provedores está hoje:** quinze modelos têm preço em dia em
+dois provedores, lidos em 24/12/2026. As maiores diferenças são FLUX.2 [klein] 4B e
+FLUX.1 [dev] (2,8× cada) e FLUX.2 [klein] 9B (2,5×); cinco custam o mesmo nos dois.
+A DeepInfra desliga quatro dos quinze em 31/01/2027: FLUX.1 [schnell], FLUX.1 [dev],
+FLUX.2 [dev] e FLUX.2 [klein] 4B. A tela ainda não avisa.
+Antes disto a conta era três, e as três estavam erradas: FLUX.2 [pro] "2,0×" custa o
+mesmo na fal e na DeepInfra, e os dois [klein] punham a edição de um, sem contar a
+imagem de entrada, contra a geração do outro.
+As regras do que pode aparecer como preço estão no
+[ADR 0015](adr/0015-a-price-is-read-whole-or-not-at-all.md).
+
 **Legenda:** ✅ provado · 🧪 decidido mas não medido · 🔴 bloqueia código · ⬜ planejado
 
 ---
@@ -416,6 +425,10 @@ A tabela `preco` é **append-only** (a linha nunca é editada, só encerrada com
 `vigente_ate`), guarda uma **união discriminada com parâmetros numéricos** — nunca
 expressão interpretada, nunca `eval` — e carrega `fonte`, `coletado_em` e `metodo`
 como colunas obrigatórias. Acima de 30 dias, sai do ranking automático.
+
+Preço em texto só entra quando o texto inteiro foi entendido; o que não foi vira um
+motivo, não um número. Cada custo diz o que supõe além do tamanho: passos, modo e
+imagem de entrada ([ADR 0015](adr/0015-a-price-is-read-whole-or-not-at-all.md)).
 
 O comparador ordena por **custo estimado para o pedido atual**, não por preço
 nominal.

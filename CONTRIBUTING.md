@@ -28,21 +28,27 @@ Small fixes can go straight to a pull request. Open an issue first for anything 
 
 ## Run it
 
+Node 24 and Docker. The `dev-smoke` job in CI runs these commands on every pull request.
+
 ```bash
 git clone https://github.com/Navesz/prumo.git
 cd prumo
-docker compose up -d     # two services: prumo + postgres:17-alpine
 npm ci
-npm run verificar
+node scripts/create-env.mjs              # writes .env with two new secrets
+docker compose up -d --wait postgres     # only the database
+npm run dev
 ```
 
-There is no separate migration step: migrations run at boot under a Postgres advisory lock. The boot refuses to start when a required variable is missing and names the variable, so the fastest way to find out what you need is to let it tell you.
+The page is on <http://localhost:5173> and reloads as you type. The API is on <http://localhost:3000> and restarts when you save a server file. With a PostgreSQL 17 of your own, put its address in `DATABASE_URL` and skip Docker.
 
-Generate a development KEK:
+| Command             | Does                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run coletar`   | reads the public price pages and fills the index, which starts empty. No key needed                                                          |
+| `npm run migrar`    | applies pending migrations and exits. The server already does it at boot, under a Postgres advisory lock                                     |
+| `npm run verificar` | the gate, below. Its database tests create and empty `prumo_test`, next to the database in `.env`, and leave that one alone                  |
+| `npm run backup`    | dumps the compose database into `backups/`, without the KEK. [SECURITY.md](SECURITY.md#operator-checklist), item 4, has the restore commands |
 
-```bash
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
-```
+The boot refuses to start when a required variable is missing and names the variable, so the fastest way to find out what you need is to let it tell you.
 
 `PRUMO_KEK` decrypts every stored credential in that instance. A development KEK never travels to a real instance, and losing a real instance's KEK is irreversible — the credentials are unreadable, not recoverable. Keep the KEK copy somewhere **other** than the database backup; the two stored together are the entire vault in one folder.
 

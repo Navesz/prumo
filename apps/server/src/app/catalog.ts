@@ -1,5 +1,12 @@
 import { identifyModel } from '../domain/model-identity.js'
-import { costPerImage, isFresh, REFERENCE_TARGET, type Target } from '../domain/pricing.js'
+import {
+  costPerImage,
+  isFresh,
+  REFERENCE_TARGET,
+  type Assumption,
+  type NoCostReason,
+  type Target,
+} from '../domain/pricing.js'
 import type { CatalogRow } from './ports.js'
 import type { UnitOfWork } from './unit-of-work.js'
 
@@ -22,13 +29,17 @@ export interface IndexEntry {
   readonly watermark: 'synthid' | 'none' | 'unknown'
   /** Cost of one image at the target, in nano-USD. Null when not comparable. */
   readonly costNano: bigint | null
-  /** Why it is not comparable, or how the number was arrived at. Always shown. */
+  /** Why it is not comparable, or how the number was arrived at. */
   readonly explanation: string
+  /** Which kind of missing it is. Null when there is a cost. */
+  readonly noCostReason: NoCostReason | null
+  /** What the figure rests on besides the size. Null when there is no cost. */
+  readonly assumes: Assumption | null
   readonly basis: string | null
   readonly source: string | null
   readonly collectedAt: Date | null
   readonly method: string | null
-  /** False once the price is older than thirty days. It drops out of the ranking. */
+  /** False once the price is older than thirty days. It ranks below every fresh one. */
   readonly fresh: boolean
   readonly note: string | null
 }
@@ -42,9 +53,8 @@ export function createCatalog(deps: CatalogDeps) {
    * Open to anybody: no account, no key. Handing a service an API key is a
    * decision, and nobody should have to make it before seeing a single price.
    *
-   * A model with no published price still appears, marked as such. Hiding those
-   * would make the providers look more transparent than they are: fal lists 513
-   * image models whose price is not in its catalogue payload at all.
+   * A model without a price to compare still appears, with the reason. A list of only
+   * what was easy to read looks like the whole market.
    */
   async function index(target: Target = REFERENCE_TARGET): Promise<IndexEntry[]> {
     const now = clock.now()
@@ -52,59 +62,33 @@ export function createCatalog(deps: CatalogDeps) {
 
     const entries = rows.map((row) => toEntry(row, target, now))
 
-    // Cheapest first; everything not comparable falls to the bottom rather than
-    // sorting as zero, which would put "unknown" at the top of a price list.
-    return entries.sort((a, b) => {
-      if (a.costNano === null && b.costNano === null) return a.name.localeCompare(b.name)
-      if (a.costNano === null) return 1
-      if (b.costNano === null) return -1
-      return a.costNano < b.costNano ? -1 : a.costNano > b.costNano ? 1 : 0
-    })
+    return entries.sort(cheapestFirst)
   }
 
   return { index }
 }
 
-function toEntry(row: CatalogRow, target: Target, now: Date): IndexEntry {
-  // The endpoint id matters as much as the display name: fal titles a model
-  // "V4.0q [fast]", which identifies nothing on its own.
-  const identity = identifyModel(row.name, row.modelId)
-
-  if (!row.price) {
-    return {
-      modelId: row.modelId,
-      modelKey: identity.key,
-      modelLabel: identity.label,
-      maker: identity.maker,
-      matchedBy: identity.matchedBy,
-      provider: row.provider,
-      providerName: row.providerName,
-      name: row.name,
-      family: row.family,
-      tasks: row.tasks,
-      watermark: row.watermark,
-      costNano: null,
-      explanation: 'this provider does not publish a price for this model',
-      basis: null,
-      source: null,
-      collectedAt: null,
-      method: null,
-      fresh: false,
-      note: null,
-    }
+/**
+ * Fresh prices, cheapest first. Then the stale ones, then everything without a cost.
+ *
+ * Unknown must not sort as zero, which would put it at the top of a price list. And a
+ * price from sixty days ago must not lead the list either, however low it was.
+ */
+function cheapestFirst(a: IndexEntry, b: IndexEntry): number {
+  const group = (e: IndexEntry): number => (e.costNano === null ? 2 : e.fresh ? 0 : 1)
+  if (group(a) !== group(b)) return group(a) - group(b)
+  if (a.costNano === null || b.costNano === null || a.costNano === b.costNano) {
+    return a.name.localeCompare(b.name)
   }
+  return a.costNano < b.costNano ? -1 : 1
+}
 
-  const comparable = costPerImage(
-    {
-      basis: row.price.basis as never,
-      unitNano: row.price.unitNano,
-      tokensPerImage: row.price.tokensPerImage ?? undefined,
-      formula: row.price.formula as never,
-    },
-    target,
-  )
+function toEntry(row: CatalogRow, target: Target, now: Date): IndexEntry {
+  // The endpoint id matters as much as the display name: fal gives a model and its LoRA
+  // route the same title. `modelId` is `provider:endpoint`.
+  const identity = identifyModel(row.name, row.modelId.slice(row.provider.length + 1))
 
-  return {
+  const model = {
     modelId: row.modelId,
     modelKey: identity.key,
     modelLabel: identity.label,
@@ -116,8 +100,43 @@ function toEntry(row: CatalogRow, target: Target, now: Date): IndexEntry {
     family: row.family,
     tasks: row.tasks,
     watermark: row.watermark,
-    costNano: comparable.comparable ? comparable.nano : null,
-    explanation: comparable.comparable ? comparable.explanation : comparable.reason,
+  }
+
+  if (!row.price) {
+    return {
+      ...model,
+      costNano: null,
+      explanation: row.unpriced.detail,
+      noCostReason: row.unpriced.reason,
+      assumes: null,
+      basis: null,
+      source: row.unpriced.source,
+      collectedAt: row.unpriced.readAt,
+      method: null,
+      fresh: false,
+      note: null,
+    }
+  }
+
+  const cost = costPerImage(
+    {
+      basis: row.price.basis as never,
+      unitNano: row.price.unitNano,
+      tokensPerImage: row.price.tokensPerImage ?? undefined,
+      formula: row.price.formula as never,
+      mode: row.price.mode ?? undefined,
+      inputImageNano: row.price.inputImageNano ?? undefined,
+    },
+    target,
+    identity.usualSteps,
+  )
+
+  return {
+    ...model,
+    costNano: cost.comparable ? cost.nano : null,
+    explanation: cost.comparable ? cost.explanation : cost.reason,
+    noCostReason: cost.comparable ? null : cost.code,
+    assumes: cost.comparable ? cost.assumes : null,
     basis: row.price.basis,
     source: row.price.source,
     collectedAt: row.price.collectedAt,

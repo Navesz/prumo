@@ -34,6 +34,18 @@ export const errors = {
     message: 'E-mail or password is wrong.',
   },
 
+  /** Opened over plain HTTP from somewhere else than localhost. */
+  HTTPS_REQUIRED: {
+    status: 403,
+    message:
+      'Signing in needs HTTPS outside localhost. Open this instance at its https:// address, or on the machine it runs on.',
+  },
+  TOO_MANY_ATTEMPTS: {
+    status: 429,
+    message: 'Too many attempts. Wait a few minutes and try again.',
+    data: z.object({ retryAfterSeconds: z.number().int().positive() }),
+  },
+
   // --- the user's provider key ------------------------------------------------
 
   CREDENTIAL_INVALID: {

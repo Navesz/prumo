@@ -1,32 +1,36 @@
-import type { Collector, CollectedModel, CollectedPrice, CollectorResult } from './index.js'
-import { getJson, usdToNano } from './index.js'
+import type {
+  CollectedModel,
+  CollectedPrice,
+  Collector,
+  CollectorResult,
+  Unpriced,
+} from './index.js'
+import { getJson, getText, mapWithLimit, usdToNano } from './index.js'
+import { readPriceSentence, type Route } from './price-sentence.js'
 
 /**
- * fal.ai publishes its catalogue, with prices, at an endpoint nobody documents.
+ * fal.ai, in two reads.
  *
- * `GET fal.ai/api/models?categories=text-to-image` returns paginated models with
- * a `pricingInfoOverride` field written for humans:
+ * `GET fal.ai/api/models?categories=text-to-image` is the catalogue: every model, and for
+ * 213 of the 557 image models a price written as a sentence. Nobody documents it, and it
+ * can change shape without notice.
  *
- *   "Your request will cost **$0.15** per image. For **$1.00**, you can run this
- *    model **7** times. 4K outputs will be charged at double the standard rate."
- *
- * So the price is real and current, and it arrives as prose. This file parses
- * that prose, and everything about that is fragile: it is an internal endpoint
- * that can change shape or vanish without notice, and the sentence has at least
- * four templates.
- *
- * Which is why every model that does not parse is COUNTED and reported instead of
- * quietly dropped. A collector that silently returns forty models out of a
- * hundred and ninety looks exactly like a collector that is working.
+ * The other 344 models have no price there, and this collector used to report that fal
+ * does not publish one. It does: `fal.ai/models/<endpoint>/llms.txt` is documented, needs
+ * no key, and carries a small table with the unit and the list price. fal's own pricing
+ * page says "the exact, current price of any model" is in that file. So a model without a
+ * sentence costs one more request, a few at a time.
  */
 
 const CATEGORIES = ['text-to-image', 'image-to-image'] as const
 const BASE = 'https://fal.ai/api/models'
 
+/** How many price pages are open at once. All of them take about a minute at this rate. */
+const PAGES_AT_ONCE = 5
+
 interface FalModel {
   id?: unknown
   title?: unknown
-  category?: unknown
   shortDescription?: unknown
   thumbnailUrl?: unknown
   licenseType?: unknown
@@ -36,167 +40,262 @@ interface FalModel {
   hidePricing?: unknown
   deprecated?: unknown
   removed?: unknown
-  tags?: unknown
+  discovery?: { tags?: unknown } | null
+}
+
+interface Listed {
+  readonly id: string
+  readonly category: (typeof CATEGORIES)[number]
+  readonly item: FalModel
 }
 
 export const falCollector: Collector = {
   provider: 'fal',
 
-  async collect(fetchImpl = globalThis.fetch): Promise<CollectorResult> {
-    const models: CollectedModel[] = []
+  async collect(fetchImpl = globalThis.fetch, now = new Date()): Promise<CollectorResult> {
     const errors: string[] = []
-    const seen = new Set<string>()
-    let skipped = 0
+    const listed = await listModels(fetchImpl, errors)
 
-    for (const category of CATEGORIES) {
-      // Pages are 1-BASED. Asking for page 0 returns an empty `items` array with
-      // a perfectly healthy `pages: 5` next to it — so a loop starting at zero
-      // silently loses one page per category and reports success.
-      let page = 1
-      let pages = 1
+    const models = await mapWithLimit(listed, PAGES_AT_ONCE, async (model) => {
+      const priced = await priceOf(model, fetchImpl).catch((error: unknown) => {
+        errors.push(`${model.id}: ${error instanceof Error ? error.message : 'failed'}`)
+        return null
+      })
+      return priced && toCollected(model, priced, now)
+    })
 
-      while (page <= pages && page <= 20) {
-        const url = `${BASE}?categories=${category}&page=${page}`
-
-        let payload: unknown
-        try {
-          payload = await getJson(url, fetchImpl)
-        } catch (error) {
-          errors.push(
-            `${category} page ${page}: ${error instanceof Error ? error.message : 'failed'}`,
-          )
-          break
-        }
-
-        const body = payload as { items?: unknown; pages?: unknown }
-        pages = typeof body.pages === 'number' ? body.pages : 1
-        const items = Array.isArray(body.items) ? (body.items as FalModel[]) : []
-
-        for (const item of items) {
-          const id = typeof item.id === 'string' ? item.id : null
-          if (!id || seen.has(id)) continue
-          seen.add(id)
-
-          if (item.deprecated === true || item.removed === true) continue
-
-          const price = parsePricing(item)
-          if (!price) skipped += 1
-
-          models.push({
-            provider: 'fal',
-            endpointId: id,
-            name: typeof item.title === 'string' ? item.title : id,
-            family: typeof item.modelFamily === 'string' ? item.modelFamily : undefined,
-            tasks: [category],
-            // fal proxies Google's models, which watermark. The catalogue does
-            // not say which, so the honest value is "unknown" rather than "none".
-            watermark: 'unknown',
-            license: typeof item.licenseType === 'string' ? item.licenseType : undefined,
-            thumbnailUrl: typeof item.thumbnailUrl === 'string' ? item.thumbnailUrl : undefined,
-            description:
-              typeof item.shortDescription === 'string' ? item.shortDescription : undefined,
-            price,
-            source: `https://fal.ai/models/${id}`,
-            collectedAt: new Date(),
-            method: 'api',
-          })
-        }
-
-        page += 1
-      }
-    }
-
-    return { provider: 'fal', models, skipped, errors }
+    return { provider: 'fal', models: models.filter((m) => m !== null), errors }
   },
 }
 
+async function listModels(fetchImpl: typeof globalThis.fetch, errors: string[]) {
+  const listed: Listed[] = []
+  const seen = new Set<string>()
+
+  for (const category of CATEGORIES) {
+    // Pages are 1-BASED. Asking for page 0 returns an empty `items` array with
+    // a perfectly healthy `pages: 5` next to it — so a loop starting at zero
+    // silently loses one page per category and reports success.
+    let page = 1
+    let pages = 1
+
+    while (page <= pages && page <= 30) {
+      let payload: unknown
+      try {
+        payload = await getJson(`${BASE}?categories=${category}&page=${page}`, fetchImpl)
+      } catch (error) {
+        errors.push(
+          `${category} page ${page}: ${error instanceof Error ? error.message : 'failed'}`,
+        )
+        break
+      }
+
+      const body = payload as { items?: unknown; pages?: unknown }
+      pages = typeof body.pages === 'number' ? body.pages : 1
+
+      for (const item of Array.isArray(body.items) ? (body.items as FalModel[]) : []) {
+        // The id becomes part of a URL below, so it has to look like an endpoint.
+        const id = typeof item.id === 'string' && /^[\w.-]+(?:\/[\w.-]+)+$/.test(item.id)
+        if (!id || seen.has(item.id as string)) continue
+        seen.add(item.id as string)
+
+        if (item.deprecated === true || item.removed === true) continue
+        listed.push({ id: item.id as string, category, item })
+      }
+
+      page += 1
+    }
+  }
+
+  return listed
+}
+
 /**
- * The four shapes seen in the wild, in the order they are tried.
+ * Routes billed "per request" or "per generation" where that is one picture.
  *
- * Exported so a test can pin each one. When fal changes the wording, the test is
- * what tells you — not a silently emptier catalogue.
+ * Each page was read on 2026-12-24: one picture goes in, and no parameter asks for more
+ * than one back. (The SAM routes can return several masks of it for the same price.)
+ * Any other route billed that way has no price here, because fal also calls a run that
+ * returns four pictures one generation.
  */
-export function parsePricing(item: {
-  pricingInfoOverride?: unknown
-  billingMessage?: unknown
-  hidePricing?: unknown
-}): CollectedPrice | null {
-  if (item.hidePricing === true) return null
+const ONE_PICTURE_PER_RUN = new Set([
+  'fal-ai/ideogram/object-removal',
+  'fal-ai/sam-3/image',
+  'fal-ai/sam-3-1/image',
+  'fal-ai/sam-3-1/image-rle',
+  'hitem3d/hi3d/image-to-relief',
+])
 
-  const text = typeof item.pricingInfoOverride === 'string' ? item.pricingInfoOverride : ''
+interface Priced {
+  readonly price: CollectedPrice | Unpriced
+  readonly source: string
+  readonly method: 'api' | 'doc'
+}
+
+async function priceOf(
+  { id, category, item }: Listed,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<Priced> {
+  const page = `https://fal.ai/models/${id}`
+  const route = {
+    takesPicture: category === 'image-to-image',
+    onePerRun: ONE_PICTURE_PER_RUN.has(id),
+  }
+
+  if (item.hidePricing === true) {
+    return {
+      price: { reason: 'not_published', detail: 'fal hides the price of this model' },
+      source: page,
+      method: 'api',
+    }
+  }
+
+  const sentence = typeof item.pricingInfoOverride === 'string' ? item.pricingInfoOverride : ''
+  if (sentence.trim() !== '') {
+    return { price: readPriceSentence(sentence, route), source: page, method: 'api' }
+  }
+
+  const source = `${page}/llms.txt`
   const billing = typeof item.billingMessage === 'string' ? item.billingMessage : ''
+  return {
+    price: readPricePage(await getText(source, fetchImpl), billing, route),
+    source,
+    method: 'doc',
+  }
+}
 
-  // "will cost **$0.15** per image"
-  const perImage = /\$\s*\**\s*([\d.]+)\s*\**\s*per\s+image/i.exec(text)
-  if (perImage?.[1]) {
-    const nano = usdToNano(perImage[1])
-    if (nano !== null) {
-      const doubled = /4K[^.]*double/i.test(text)
-      return {
-        basis: 'per_image',
-        unitNano: nano,
-        ...(doubled ? { note: '4K output is charged at double this rate' } : {}),
-      }
+const ROUNDED_UP = /^Images are billed by rounding up to the nearest megapixel\.?$/
+
+/**
+ * The pricing section of a model's `llms.txt`:
+ *
+ *   ## Pricing (USD, list prices)
+ *
+ *   | Billing unit | List price |
+ *   | --- | --- |
+ *   | megapixel | $0.003 |
+ *
+ * Only `image` and `megapixel` say what one picture costs. fal also bills in
+ * "generations", "units" and "1", and a number beside a unit nobody explains is not a
+ * price of anything.
+ */
+export function readPricePage(
+  page: string,
+  billingMessage: string,
+  route: Route,
+): CollectedPrice | Unpriced {
+  const section = /^## Pricing[^\n]*\n([\s\S]*?)(?=^## )/m.exec(`${page}\n## `)?.[1]?.trim() ?? ''
+  if (section === '') {
+    return { reason: 'not_published', detail: 'the model page has no price on it' }
+  }
+
+  if (/^This model uses GPU-based pricing/i.test(section)) {
+    return {
+      reason: 'billed_by_time',
+      detail: 'billed per second of GPU time, so the cost depends on how long a run takes',
     }
   }
 
-  // "$0.025 per megapixel"
-  const perMegapixel = /\$\s*\**\s*([\d.]+)\s*\**\s*per\s+megapixel/i.exec(text)
-  if (perMegapixel?.[1]) {
-    const nano = usdToNano(perMegapixel[1])
-    if (nano !== null) return { basis: 'per_megapixel', unitNano: nano }
-  }
-
-  // "For **$1.00**, you can run this model **7** times" — the inverse form, and
-  // the only one available for some models.
-  const perDollar = /\$\s*\**\s*([\d.]+)\s*\**\s*,?\s*you can run this model\s*\**\s*(\d+)/i.exec(
-    text,
-  )
-  if (perDollar?.[1] && perDollar[2]) {
-    const budget = usdToNano(perDollar[1])
-    const runs = Number(perDollar[2])
-    if (budget !== null && runs > 0) {
-      return {
-        basis: 'per_image',
-        unitNano: budget / BigInt(runs),
-        note: `derived from "${perDollar[1]} buys ${runs} runs", so it is rounded`,
-      }
-    }
-  }
-
-  // "will cost **$0.04** for the first megapixel of output plus **$0.02** per
-  // extra megapixel" — BFL's scheme, proxied through fal.
-  const firstThenRest =
-    /\$\s*\**\s*([\d.]+)\s*\**\s*for the first megapixel[^$]*\$\s*\**\s*([\d.]+)\s*\**\s*per extra megapixel/i.exec(
-      text,
+  const rows = [...section.matchAll(/^\| ([^|]+?) \| \$([\d.]+) \|$/gm)]
+  if (rows.length === 0) {
+    return readPriceSentence(
+      section.replace(/For more details, see \[[^\]]*\]\([^)]*\)\.?/, ''),
+      route,
     )
-  if (firstThenRest?.[1] && firstThenRest[2]) {
-    const first = usdToNano(firstThenRest[1])
-    const extra = usdToNano(firstThenRest[2])
-    if (first !== null && extra !== null) {
-      return {
-        basis: 'formula',
-        unitNano: first,
-        formula: {
-          kind: 'first_megapixel_then_rest',
-          firstNano: first,
-          perExtraMegapixelNano: extra,
-        },
-      }
-    }
   }
 
-  // Token-priced models proxied from Google and OpenAI ("Image tokens (per 1M):
-  // ... Output images"). Comparing those to a per-image price needs a
-  // tokens-per-image figure that this payload does not carry, and inventing one
-  // would produce a confident wrong ranking. Skipped, and counted as skipped.
-  if (/image tokens/i.test(text)) return null
+  const unit = rows[0]?.[1] ?? ''
+  const nano = usdToNano(rows[0]?.[2] ?? '')
+  const unread = (detail: string): Unpriced => ({ reason: 'published_not_parsed', detail })
 
-  // A per-megapixel billing note with NO NUMBER says how it is billed and not how
-  // much. This is the common case for fal's own flagship models — flux/schnell,
-  // flux/dev, flux-pro — whose price lives on the rendered model page and not in
-  // this payload. Recording a basis without a price would be inventing one.
-  if (/megapixel/i.test(billing)) return null
+  if (rows.length > 1) return unread('the price is a sum of several parts')
+  if (nano === null) return unread('the amount is not one this index can store')
+  if (billingMessage !== '' && !ROUNDED_UP.test(billingMessage)) {
+    return unread('the price comes with a condition this index does not know how to read')
+  }
 
-  return null
+  if (/^images?$/i.test(unit)) return { basis: 'per_image', unitNano: nano }
+
+  if (/^megapixels?$/i.test(unit)) {
+    return ROUNDED_UP.test(billingMessage)
+      ? {
+          basis: 'formula',
+          unitNano: nano,
+          formula: { kind: 'started_megapixels', perMegapixelNano: nano },
+        }
+      : { basis: 'per_megapixel', unitNano: nano }
+  }
+
+  if (/^(?:compute )?seconds?$/i.test(unit)) {
+    return {
+      reason: 'billed_by_time',
+      detail: 'billed per second of computing, so the cost depends on how long a run takes',
+    }
+  }
+  if (/tokens?$/i.test(unit)) {
+    return {
+      reason: 'billed_per_token',
+      detail: 'billed per token, and the page does not say how many tokens one image takes',
+    }
+  }
+  if (/^generations?$/i.test(unit)) {
+    return unread('billed per generation, and one generation can return several images')
+  }
+  if (/^processed megapixels?$/i.test(unit)) {
+    return unread(
+      'billed per processed megapixel, and the page does not say if your picture counts',
+    )
+  }
+  return unread(`billed in a unit the page does not explain ("${unit}")`)
+}
+
+/** What fal tags an endpoint with when a new picture comes out of it. */
+const MAKES_A_PICTURE = new Set([
+  'task:generate-image',
+  'task:edit-image',
+  'task:inpaint-image',
+  'task:outpaint-image',
+  'task:style-transfer',
+  'task:virtual-try-on',
+  'task:change-image-view',
+  'task:replace-image-background',
+  'task:add-image-object',
+  'task:consistent-character',
+  'task:reference-image-generation',
+])
+
+/**
+ * fal files film grain, blur and depth maps under "image-to-image", next to the models
+ * that edit a picture. They cost US$ 0.001, so without this they are the ten cheapest
+ * ways to "make an image".
+ */
+function taskOf({ category, item }: Listed): string {
+  if (category === 'text-to-image') return category
+  const tags = Array.isArray(item.discovery?.tags) ? (item.discovery.tags as unknown[]) : []
+  const tasks = tags.filter((t): t is string => typeof t === 'string' && t.startsWith('task:'))
+  return tasks.length === 0 || tasks.some((t) => MAKES_A_PICTURE.has(t)) ? category : 'image-tool'
+}
+
+function toCollected(model: Listed, priced: Priced, now: Date): CollectedModel {
+  const { id, item } = model
+  const text = (value: unknown): string | undefined =>
+    typeof value === 'string' ? value : undefined
+
+  return {
+    provider: 'fal',
+    endpointId: id,
+    name: text(item.title) ?? id,
+    family: text(item.modelFamily),
+    tasks: [taskOf(model)],
+    // fal proxies Google's models, which watermark. The catalogue does
+    // not say which, so the honest value is "unknown" rather than "none".
+    watermark: 'unknown',
+    license: text(item.licenseType),
+    thumbnailUrl: text(item.thumbnailUrl),
+    description: text(item.shortDescription),
+    price: priced.price,
+    source: priced.source,
+    collectedAt: now,
+    method: priced.method,
+  }
 }

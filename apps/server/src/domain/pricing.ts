@@ -10,6 +10,10 @@
  * Pure: no clock, no I/O, no rounding of anything on its way into storage. The
  * comparable figure is computed for display and for routing, and the formula
  * that produced it stays visible next to it.
+ *
+ * A figure often rests on a choice the provider left open: how many steps, which
+ * quality mode, whether an edit pays for the picture it starts from. Each of
+ * those comes back in `assumes`, so a screen can print it beside the number.
  */
 
 export type PriceBasis =
@@ -22,6 +26,17 @@ export interface PriceRecord {
   /** Only for providers that bill per output token. Absent means not comparable. */
   readonly tokensPerImage?: number | undefined
   readonly formula?: PriceFormula | undefined
+  /**
+   * The mode this price is for, when the provider charges by quality or speed. It
+   * is the cheapest one, in the provider's own word: `TURBO`, `low`.
+   */
+  readonly mode?: string | undefined
+  /**
+   * What one input picture of one megapixel adds, on a route that cannot run
+   * without one. An edit that pays per megapixel "of input and output" costs twice
+   * what its headline rate says.
+   */
+  readonly inputImageNano?: bigint | undefined
 }
 
 /**
@@ -30,6 +45,8 @@ export interface PriceRecord {
  * `linear_in_megapixels_and_steps` is DeepInfra's actual scheme:
  * `base x (w/1024) x (h/1024) x (steps/refSteps)`.
  * `first_megapixel_then_rest` is how BFL prices FLUX.
+ * `started_megapixels` rounds the size up before multiplying, as fal does.
+ * `by_size` is a price list: one price up to 1K, another up to 2K.
  */
 export type PriceFormula =
   | {
@@ -41,6 +58,17 @@ export type PriceFormula =
       readonly kind: 'first_megapixel_then_rest'
       readonly firstNano: bigint
       readonly perExtraMegapixelNano: bigint
+      /** True when the provider says a started megapixel is billed whole. */
+      readonly roundedUp?: boolean
+    }
+  | {
+      readonly kind: 'started_megapixels'
+      readonly perMegapixelNano: bigint
+    }
+  | {
+      readonly kind: 'by_size'
+      /** Smallest first. */
+      readonly tiers: readonly SizeTier[]
     }
   | {
       readonly kind: 'multiplied_above_resolution'
@@ -49,24 +77,85 @@ export type PriceFormula =
       readonly multiplier: number
     }
 
-/** What a comparison is made against. 1024x1024 is the default reference. */
+export interface SizeTier {
+  /** The largest output this price covers. Null means any larger size. */
+  readonly upToPixels: number | null
+  /** The smallest one, when the provider states a price for a single size and no rule. */
+  readonly fromPixels?: number
+  readonly nano: bigint
+}
+
+/**
+ * What a comparison is made against. 1024x1024 is the default reference.
+ *
+ * `steps` is optional on purpose. One number for every model compares different
+ * pictures: FLUX.1 [schnell] is made to run in 4 steps and FLUX.1 [dev] in 25, so a
+ * global 25 charges schnell six times over. Left out, each model runs at its own.
+ */
 export interface Target {
   readonly width: number
   readonly height: number
-  readonly steps: number
+  readonly steps?: number | undefined
 }
 
-export const REFERENCE_TARGET: Target = { width: 1024, height: 1024, steps: 25 }
+export const REFERENCE_TARGET: Target = { width: 1024, height: 1024 }
+
+/** Everything the figure rests on besides the size. */
+export interface Assumption {
+  /** The step count that was billed. Null when the provider does not bill steps. */
+  readonly steps: number | null
+  readonly mode: string | null
+  /** One input picture of one megapixel is in the figure. */
+  readonly inputImage: boolean
+}
+
+/** Why there is no figure. A screen groups by this; the sentence beside it is for reading. */
+export type NoCostReason =
+  /** The provider was read and gives no price for this model. */
+  | 'not_published'
+  /** There is a price, in words or units that do not turn into one image. */
+  | 'published_not_parsed'
+  | 'billed_per_token'
+  /** Seconds of GPU time, so the cost depends on how long a run takes. */
+  | 'billed_by_time'
+  /** There is a price, and something about it contradicts it or is missing. */
+  | 'not_verified'
+  | 'size_not_offered'
 
 export type Comparable =
-  | { readonly comparable: true; readonly nano: bigint; readonly explanation: string }
-  | { readonly comparable: false; readonly reason: string }
+  | {
+      readonly comparable: true
+      readonly nano: bigint
+      readonly explanation: string
+      readonly assumes: Assumption
+    }
+  | { readonly comparable: false; readonly code: NoCostReason; readonly reason: string }
 
-const NANO_PER_MP = 1_048_576
+/** The rule that applies to the output alone, before mode and input picture. */
+type OutputCost =
+  | {
+      readonly comparable: true
+      readonly nano: bigint
+      readonly explanation: string
+      readonly steps?: number
+    }
+  | Extract<Comparable, { comparable: false }>
+
+/**
+ * One megapixel is 1024 x 1024, not a million.
+ *
+ * fal says so on FLUX.2 [pro] and bills 1920x1080 as 2 megapixels; DeepInfra divides
+ * by 1024 twice.
+ */
+export const PIXELS_PER_MEGAPIXEL = 1_048_576
 
 /** Megapixels x 2^20, kept as an integer so no float touches a price. */
 function pixelUnits(target: Target): number {
   return target.width * target.height
+}
+
+function startedMegapixels(pixels: number): bigint {
+  return BigInt(Math.ceil(pixels / PIXELS_PER_MEGAPIXEL))
 }
 
 /**
@@ -75,7 +164,35 @@ function pixelUnits(target: Target): number {
  * Refusing is a real outcome and appears on screen as "not comparable". A number
  * we cannot defend is worse than a blank, because the router would act on it.
  */
-export function costPerImage(price: PriceRecord, target: Target = REFERENCE_TARGET): Comparable {
+export function costPerImage(
+  price: PriceRecord,
+  target: Target = REFERENCE_TARGET,
+  /** The model's usual step count, when it is known better than from the price. */
+  usualSteps?: number,
+): Comparable {
+  const output = outputCost(price, target, usualSteps)
+  if (!output.comparable) return output
+
+  const input = price.inputImageNano ?? 0n
+  const parts = [output.explanation]
+  if (price.mode !== undefined) parts.push(`${price.mode}, the cheapest mode`)
+  if (input > 0n) parts.push('plus one input picture of 1 MP')
+
+  return {
+    comparable: true,
+    nano: output.nano + input,
+    explanation: parts.join(', '),
+    assumes: { steps: output.steps ?? null, mode: price.mode ?? null, inputImage: input > 0n },
+  }
+}
+
+const STEPS_UNKNOWN = {
+  comparable: false,
+  code: 'not_verified',
+  reason: 'billed per step, and how many steps this model takes is not recorded',
+} as const
+
+function outputCost(price: PriceRecord, target: Target, usualSteps?: number): OutputCost {
   const pixels = pixelUnits(target)
 
   switch (price.basis) {
@@ -88,20 +205,22 @@ export function costPerImage(price: PriceRecord, target: Target = REFERENCE_TARG
 
     case 'per_megapixel': {
       // Integer arithmetic throughout: multiply first, divide last.
-      const nano = (price.unitNano * BigInt(pixels)) / BigInt(NANO_PER_MP)
+      const nano = (price.unitNano * BigInt(pixels)) / BigInt(PIXELS_PER_MEGAPIXEL)
       return {
         comparable: true,
         nano,
-        explanation: `${target.width}x${target.height} is ${(pixels / NANO_PER_MP).toFixed(2)} MP, billed per megapixel`,
+        explanation: `${target.width}x${target.height} is ${(pixels / PIXELS_PER_MEGAPIXEL).toFixed(2)} MP, billed per megapixel`,
       }
     }
 
     case 'per_step': {
-      const nano = price.unitNano * BigInt(target.steps)
+      const steps = target.steps ?? usualSteps
+      if (steps === undefined) return STEPS_UNKNOWN
       return {
         comparable: true,
-        nano,
-        explanation: `${target.steps} steps at the per-step price`,
+        nano: price.unitNano * BigInt(steps),
+        explanation: `${steps} steps at the per-step price`,
+        steps,
       }
     }
 
@@ -113,6 +232,7 @@ export function costPerImage(price: PriceRecord, target: Target = REFERENCE_TARG
       if (price.tokensPerImage === undefined || price.tokensPerImage <= 0) {
         return {
           comparable: false,
+          code: 'billed_per_token',
           reason: 'billed per output token, and the tokens-per-image figure is not recorded yet',
         }
       }
@@ -126,39 +246,85 @@ export function costPerImage(price: PriceRecord, target: Target = REFERENCE_TARG
     case 'per_second':
       return {
         comparable: false,
+        code: 'billed_by_time',
         reason: 'billed per second of output, which is a video price, not an image price',
       }
 
     case 'formula': {
       if (!price.formula) {
-        return { comparable: false, reason: 'declared as a formula but no formula was recorded' }
+        return {
+          comparable: false,
+          code: 'not_verified',
+          reason: 'declared as a formula but no formula was recorded',
+        }
       }
-      return evaluate(price.formula, target, pixels)
+      return evaluate(price.formula, target, pixels, usualSteps)
     }
   }
 }
 
-function evaluate(formula: PriceFormula, target: Target, pixels: number): Comparable {
+function evaluate(
+  formula: PriceFormula,
+  target: Target,
+  pixels: number,
+  usualSteps?: number,
+): OutputCost {
   switch (formula.kind) {
     case 'linear_in_megapixels_and_steps': {
+      // "x (iters / 25)" quotes the price of a normal run, so 25 is the model's usual
+      // count. "x iters" quotes the price of ONE step and says nothing about how many
+      // a picture takes: without that figure there is no cost, only a rate.
+      const quoted = formula.referenceSteps > 1 ? formula.referenceSteps : undefined
+      const steps = target.steps ?? usualSteps ?? quoted
+      if (steps === undefined) return STEPS_UNKNOWN
+
       const nano =
-        (formula.baseNano * BigInt(pixels) * BigInt(target.steps)) /
-        (BigInt(NANO_PER_MP) * BigInt(formula.referenceSteps))
+        (formula.baseNano * BigInt(pixels) * BigInt(steps)) /
+        (BigInt(PIXELS_PER_MEGAPIXEL) * BigInt(formula.referenceSteps))
       return {
         comparable: true,
         nano,
-        explanation: `base x (${target.width}/1024) x (${target.height}/1024) x (${target.steps}/${formula.referenceSteps})`,
+        explanation: `base x (${target.width}/1024) x (${target.height}/1024) x (${steps}/${formula.referenceSteps})`,
+        steps,
       }
     }
 
     case 'first_megapixel_then_rest': {
-      const extra = Math.max(0, pixels - NANO_PER_MP)
+      const extra = Math.max(0, pixels - PIXELS_PER_MEGAPIXEL)
       const nano =
-        formula.firstNano + (formula.perExtraMegapixelNano * BigInt(extra)) / BigInt(NANO_PER_MP)
+        formula.firstNano +
+        (formula.roundedUp === true
+          ? formula.perExtraMegapixelNano * startedMegapixels(extra)
+          : (formula.perExtraMegapixelNano * BigInt(extra)) / BigInt(PIXELS_PER_MEGAPIXEL))
       return {
         comparable: true,
         nano,
         explanation: 'first megapixel at one rate, the rest at another',
+      }
+    }
+
+    case 'started_megapixels': {
+      const count = startedMegapixels(pixels)
+      return {
+        comparable: true,
+        nano: formula.perMegapixelNano * count,
+        explanation: `${count} MP, rounded up, billed per megapixel`,
+      }
+    }
+
+    case 'by_size': {
+      const tier = formula.tiers.find((t) => t.upToPixels === null || pixels <= t.upToPixels)
+      if (!tier || pixels < (tier.fromPixels ?? 0)) {
+        return {
+          comparable: false,
+          code: 'size_not_offered',
+          reason: `this route does not list a price for ${target.width}x${target.height}`,
+        }
+      }
+      return {
+        comparable: true,
+        nano: tier.nano,
+        explanation: `the price for sizes that cover ${target.width}x${target.height}`,
       }
     }
 

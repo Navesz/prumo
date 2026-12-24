@@ -21,6 +21,9 @@ playwright-report/
 var/
 data/
 
+# npm run backup
+backups/
+
 # editors and OS
 .DS_Store
 Thumbs.db

@@ -1,0 +1,1313 @@
+{
+  "readOn": "2026-12-24",
+  "source": "https://fal.ai/api/models?categories=<category>&page=<n>",
+  "trimmed": "only the models with a price sentence, and only the fields the collector reads",
+  "text-to-image": [
+    {
+      "id": "google/nano-banana-3",
+      "title": "Nano Banana 3",
+      "pricingInfoOverride": "Billing is based on token usage at $1 per unit. Input text and image tokens cost $1.764 per million tokens; output text and reasoning tokens cost $8.823 per million tokens; output image tokens cost $35.294 per million tokens. Total cost varies with the input, resolution, reasoning, and generated cutouts.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/nano-banana-pro",
+      "title": "Nano Banana Pro",
+      "pricingInfoOverride": "Pricing per output image is **$0.15 at 1K and 2K** and **$0.30 at 4K**. If web search is used, an additional **$0.015** will be charged. The same rates apply to generation and editing; for example, 4 images at 2K would cost **$0.60**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/nano-banana-2",
+      "title": "Nano Banana 2",
+      "pricingInfoOverride": "Pricing per output image is **$0.06 at 0.5K (512px)**, **$0.08 at 1K**, **$0.12 at 2K** and **$0.16 at 4K**. Web or image search adds **$0.015** per image, and high thinking adds **$0.002** per image. The same rates apply to generation and editing; for example, 4 images at 2K would cost **$0.48**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "openai/gpt-image-2.6/sunburst/text-to-image",
+      "title": "GPT Image 2.6 Sunburst Text to Image",
+      "pricingInfoOverride": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nTotal cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "openai/gpt-image-2",
+      "title": "GPT Image 2 API",
+      "pricingInfoOverride": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/nano-banana",
+      "title": "Nano Banana",
+      "pricingInfoOverride": "Each image costs **$0.0398**. For **$1.00**, you can generate **25** images.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "bytedance/seedream/v5.5/text-to-image",
+      "title": "Seedream 5.5 Text to Image",
+      "pricingInfoOverride": "Billing is calculated per output image. Each image costs **$0.03** at **1K** or **1.5K**, **$0.0525** at **2K**, or **$0.1185** at **4K**. For custom dimensions, the rate is **$0.03** up to and including **2,601,123 pixels**, **$0.0525** up to and including **4,624,220 pixels**, and **$0.1185** up to and including **8,294,400 pixels** (3840×2160). For example, **2** output images cost **$0.06** at 1.5K, **$0.105** at 2K or **$0.237** at 4K. Size presets and custom sizes outside the supported range are billed at the tier of the image actually returned.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "meta/muse-image-2",
+      "title": "Muse Image 2",
+      "pricingInfoOverride": "Your request will cost $0.01 per generated image.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "openai/gpt-image-2.5/flare/text-to-image",
+      "title": "GPT Image 2.5 Flare Text to Image",
+      "pricingInfoOverride": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "google/nano-banana-2.1",
+      "title": "Nano Banana 2.1",
+      "pricingInfoOverride": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output.\n Image tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost. See the description at the bottom of this page for more details on how much canonical image sizes cost.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2-pro",
+      "title": "Flux 2 Pro",
+      "pricingInfoOverride": "Pricing starts at **$0.03 for the first output megapixel**, plus **$0.015 per additional input or output megapixel**, with megapixels rounded up. For this pricing schedule, **1 megapixel is 1024 × 1024 pixels**. For example, a **1024 × 1024** output costs **$0.03**, and a **1920 × 1080** output costs **$0.045** without image inputs.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "openai/gpt-image-2.6/flare/text-to-image",
+      "title": "GPT Image 2.6 Flare Text to Image",
+      "pricingInfoOverride": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nTotal cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "openai/gpt-image-2.5/sunburst/text-to-image",
+      "title": "GPT Image 2.5 Sunburst Text to Image",
+      "pricingInfoOverride": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3.1/text-to-image",
+      "title": "Flux 3.1 Image",
+      "pricingInfoOverride": "Your request will cost **$0.03** at 1K, **$0.06** at 2K, and **$0.28** at 4K per image. The price depends only on the selected `resolution`; aspect ratio does not change it.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "bytedance/seedream/v5/pro/text-to-image",
+      "title": "Seedream 5.0 Pro Text to Image",
+      "pricingInfoOverride": "Tentative pricing is **$0.0675 per output image** for an area up to and including **1536 × 1536 pixels**, or **$0.135 per output image** for an area above **1536 × 1536** and up to **2048 × 2048 pixels**. For example, **2 images at 1536 × 1536 would cost $0.135**. Final pricing is not yet confirmed.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3/klein/text-to-image",
+      "title": "FLUX.3 Klein",
+      "pricingInfoOverride": "Pricing per output image is **$0.008 at 768 × 768**, **$0.009 at 1K**, **$0.011 at 1.5K**, **$0.014 at 2K**, and **$0.036 at 4K**. The same rates apply to generation and editing; for example, **10 images at 1K would cost $0.09**.",
+      "discovery": { "tags": ["task:check-image-safety", "task:generate-image"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3/text-to-image",
+      "title": "Flux 3 Image",
+      "pricingInfoOverride": "Your request will cost **$0.041** at 768×768, **$0.048** at 1K, **$0.07** at 1.5K, **$0.10** at 2K, and **$0.607** at 4K per image. The price depends only on the selected `resolution`; aspect ratio does not change it.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3.1/fast/text-to-image",
+      "title": "Flux 3.1 Image Fast",
+      "pricingInfoOverride": "Your request will cost **$0.015** at 1K, **$0.04** at 2K, and **$0.11** at 4K per image. The price depends only on the selected `resolution`; aspect ratio does not change it.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "krea/v3/text-to-image",
+      "title": "Krea 3 Text to Image",
+      "pricingInfoOverride": "Your request will cost **$0.03** at 1K and **$0.06** above 1K per image. High reasoning adds **$0.02** per image.",
+      "discovery": { "tags": ["task:check-image-safety", "task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/ideogram/v3",
+      "title": "Ideogram Text to Image",
+      "pricingInfoOverride": "Each image costs **$0.03** with TURBO, **$0.06** with BALANCED, and **$0.09** with QUALITY.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "xai/grok-imagine-image/v2.0/text-to-image",
+      "title": "Grok Imagine Image 2.0",
+      "pricingInfoOverride": "Your request will cost **$0.04** (low) or **$0.06** (medium) per image for 1K, and **$0.06** (low) or **$0.08** (medium) per image for 2K.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "ideogram/v4.6",
+      "title": "Ideogram 4.6 Text to Image",
+      "pricingInfoOverride": "Billing is per output image. At **2K or below**, very low costs **$0.008**, low **$0.03**, medium **$0.06**, and high **$0.10**. Above 2K, low costs **$0.06**, medium **$0.12**, and high **$0.20** per image; very low is limited to 2K. The 2K tier covers up to 4,194,304 pixels. For example, two medium-quality 2K images cost **$0.12**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/recraft/v3/text-to-image",
+      "title": "Recraft V3",
+      "pricingInfoOverride": "Your request will cost **$0.04** per image (or **$0.08** if you are using a vector style). For **$1** you can run this model approximately **25** times.",
+      "discovery": { "tags": ["task:generate-image", "task:generate-vector"] }
+    },
+    {
+      "id": "alibaba/qwen-image-3/text-to-image",
+      "title": "Qwen Image 3 Text to Image",
+      "pricingInfoOverride": "Your request will cost **$0.04** per generated image at 1K resolution, and **$0.075** per generated image at 2K resolution.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "microsoft/mai-image-2.7/text-to-image",
+      "title": "MAI-Image-2.7",
+      "pricingInfoOverride": "Billing is calculated from token usage at **$5 per million text input tokens** and **$34 per million image output tokens**. A **1024 × 1024** output uses **1,024 image tokens**, costing **$0.034816** before input tokens. The total request cost is rounded up to the nearest **$0.0001**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/patina/material",
+      "title": "PATINA",
+      "pricingInfoOverride": "Your request will cost **$0.01** plus **$0.02** per megapixel plus **$0.01** per megapixel per map type. When using 2x upscaling, an additional **$0.004** per (pre-upscaling) megapixel per map will be charged, and when using 4x upscaling, an additional **$0.016** per (pre-upscaling) megapixel per map will be charged. For example, A 1024x1024 material with all 5 maps and no upscaling (1K) will cost **$0.08**, and a 2048x2048 material with all 5 maps and 4x upscaling (8K) will cost **$0.61**.",
+      "discovery": { "tags": ["task:generate-image", "task:generate-texture"] }
+    },
+    {
+      "id": "kling/v4/text-to-image",
+      "title": "Kling Image V4 Text to Image",
+      "pricingInfoOverride": "Your request will cost **$0.063** per image at 2K, **$0.094** at 4K and **$0.157** at 8K. You pay for each image returned, so a request for 4 images at 2K costs **$0.252**. Failed requests are not charged.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "microsoft/mai-image-2.7/flash/text-to-image",
+      "title": "MAI-Image-2.7 Flash",
+      "pricingInfoOverride": "Billing is calculated from token usage at **$1.75 per million text input tokens** and **$10 per million image output tokens**. A **1024 × 1024** output uses **1,024 image tokens**, costing **$0.01024** before text input tokens. The total request cost is rounded up to the nearest **$0.0001**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "minimax/h3-image/text-to-image",
+      "title": "MiniMax H3 Image Text to Image",
+      "pricingInfoOverride": "Billed on MiniMax token usage: **$2.30** per **1M input text tokens** and **$3.80** per **1M output image tokens**.",
+      "discovery": { "tags": ["task:check-image-safety", "task:generate-image"] }
+    },
+    {
+      "id": "ideogram/v4.5",
+      "title": "Ideogram V4.5 Text to Image",
+      "pricingInfoOverride": "Your request will cost **$0.03** per image with Low, **$0.06** with Medium, and **$0.10** with High quality. The image size does not change the price.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2-max",
+      "title": "Flux 2 Max",
+      "pricingInfoOverride": "The first processed megapixel will cost **$0.07**. Each additional megapixel will cost **$0.03**",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/gemini-3-pro-image-preview",
+      "title": "Gemini 3 Pro Image Preview",
+      "pricingInfoOverride": "Pricing per output image is **$0.15 at 1K and 2K** and **$0.30 at 4K**. If web search is used, an additional **$0.015** will be charged. The same rates apply to generation and editing; for example, 4 images at 2K would cost **$0.60**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/qwen-image-2512",
+      "title": "Qwen Image 2512",
+      "pricingInfoOverride": "**$0.02** per megapixel (rounded up to the nearest megapixel)",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "ideogram/v4",
+      "title": "Ideogram V4.0 Text to Image",
+      "pricingInfoOverride": "Your request will cost **$0.0075** per megapixel in **TURBO** mode, **$0.015** per megapixel in **BALANCED** mode, or **$0.025** per megapixel in **QUALITY** mode. For example, a 2048 x 2048 image will cost **$0.03**, **$0.06** or **$0.10** based on the mode.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "speridlabs/iris360-pro",
+      "title": "Iris360 Pro",
+      "pricingInfoOverride": "Each panorama costs **$0.006 per unit**. The number of units depends on output width and the number of reference photos. With no photos, **2048 px** costs **$0.06**, **3200 px** costs **$0.186**, **4096 px** costs **$0.324**, and **8192 px** costs **$0.348**. With 1 to 10 photos, **2048 px** costs **$0.108 to $0.534**, **3200 px** **$0.252 to $0.816**, **4096 px** **$0.402 to $1.116**, and **8192 px** **$0.426 to $1.14**.",
+      "discovery": { "tags": ["task:generate-image", "task:write-prompt"] }
+    },
+    {
+      "id": "krea/v2/large/text-to-image",
+      "title": "Krea 2 Large",
+      "billingMessage": "Standard text-to-image generations cost $0.060 per image. If you use image_style_references, the price is $0.065 per image.",
+      "pricingInfoOverride": "For every image you generate, you will be charged **$0.060** (text-to-image) or **$0.065** (using image_style_references).",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "google/nano-banana-lite",
+      "title": "Nano Banana Lite",
+      "pricingInfoOverride": "Text tokens (per 1M): **$0.3125** input, **$1.875** output. Image tokens (per 1M): **$0.3125** input, **$37.50** output. Output images are generated at a fixed 1K (1024x1024px)",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/gemini-25-flash-image",
+      "title": "Gemini 2.5 Flash Image",
+      "pricingInfoOverride": "Each image costs **$0.0398**. For **$1.00**, you can generate **25** images.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2/lora",
+      "title": "FLUX 2 Lora",
+      "pricingInfoOverride": "Your request will cost **$0.021** per megapixel. LoRAs over 2GB in size will accrue an extra 50% charge per GB (2-3GB total lora size will multiply the price by 1.5x, 3-4GB total lora size by 2x, 4-5GB total lora size by 2.5x). The max limit is now 5GB from the older 2GB.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "krea/v2/medium/text-to-image",
+      "title": "Krea 2 Medium",
+      "pricingInfoOverride": "For every image you generate, you will be charged **$0.030** (text-to-image) or **$0.035** (using image_style_references).",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2-flex",
+      "title": "Flux 2 Flex",
+      "pricingInfoOverride": "Your request will cost **$0.05** per megapixel on both input and output side, rounded up to the nearest megapixel. For example, a **1024x1024** image will cost **$0.05**, and a **1920x1080** image will cost **$0.10** (**$0.05** × **2** megapixels). Similarly, a **512x512** output will cost **$0.05** (**$0.05** for **0.26** megapixels, rounded to **1** megapixel).",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "xai/grok-imagine-image/quality/text-to-image",
+      "title": "Grok Imagine Image",
+      "pricingInfoOverride": "Your request will cost **$0.05 per image** for 1K and **$0.07 per image** for 2K.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3/klein/base/text-to-image/lora",
+      "title": "FLUX 3 Klein Base Text to Image LoRA",
+      "pricingInfoOverride": "Pricing per output image is **$0.0311 at 768 × 768**, **$0.035 at 1K**, **$0.0428 at 1.5K**, **$0.0544 at 2K**, and **$0.14 at 4K**. The same rates apply to generation and editing; for example, 10 images at 1K would cost **$0.35**.",
+      "discovery": { "tags": ["task:check-image-safety", "task:generate-image"] }
+    },
+    {
+      "id": "recraft/v4.1/flash/text-to-image",
+      "title": "Recraft V4.1 Flash Text to Image",
+      "pricingInfoOverride": "Billing is calculated per generated image at **$0.007 per image**. Generating **100 images** costs **$0.70**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/gemini-3.1-flash-image-preview",
+      "title": "Gemini 3.1 Flash Image Preview",
+      "pricingInfoOverride": "Pricing per output image is **$0.06 at 0.5K (512px)**, **$0.08 at 1K**, **$0.12 at 2K** and **$0.16 at 4K**. Web or image search adds **$0.015** per image, and high thinking adds **$0.002** per image. The same rates apply to generation and editing; for example, 4 images at 2K would cost **$0.48**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/kling-image/o3/text-to-image",
+      "title": "Kling Image",
+      "pricingInfoOverride": "Your request will cost **$0.028** per image for **1K/2K**, price will be double for **4K**",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "luma/agent/uni-1/v1/text-to-image",
+      "title": "Luma Uni-1 Text to Image",
+      "pricingInfoOverride": "Billing is calculated at **$0.042 per generated image**. For example, **10 images cost $0.42**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "ideogram/vector/text-to-vector",
+      "title": "Ideogram Vector",
+      "pricingInfoOverride": "Billing is per generated SVG: **$0.13** for **low**, **$0.16** for **medium**, and **$0.20** for **high** quality. With reference images, **high** quality costs **$0.32** per SVG; low and medium prices are unchanged. For example, 2 medium-quality SVGs cost **$0.32**.",
+      "discovery": { "tags": ["task:edit-image", "task:generate-image", "task:generate-vector"] }
+    },
+    {
+      "id": "luma/agent/uni-1/v1/max",
+      "title": "Luma Uni-1 Text to Image Max",
+      "pricingInfoOverride": "Billing is calculated at **$0.102 per generated image**. For example, **10 images cost $1.02**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3/klein/text-to-image/lora",
+      "title": "FLUX 3 Klein Text to Image LoRA",
+      "pricingInfoOverride": "Pricing per output image is **$0.0107 at 768 × 768**, **$0.012 at 1K**, **$0.0147 at 1.5K**, **$0.0187 at 2K**, and **$0.048 at 4K**. The same rates apply to generation and editing; for example, 10 images at 1K would cost **$0.12**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/z-image/turbo/tiling",
+      "title": "Z-Image Turbo Seamless Tiling",
+      "pricingInfoOverride": "Your request will cost **$0.02** per megapixel.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "bria/fibo-2/generate",
+      "title": "Fibo 2.0 Generate",
+      "pricingInfoOverride": "Billing is calculated per generated image based on resolution. Each **1K** (approximately 1MP) image costs **$0.04**, and each **2K** image costs **$0.06**. For example, generating **10 images** at 1K costs **$0.40**, while **10 images** at 2K costs **$0.60**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "recraft/v4/style/text-to-image",
+      "title": "Recraft V4 Styles Text to Image",
+      "pricingInfoOverride": "Each image costs **$0.035** when a **style_id** is provided. If no **style_id** is provided, a new one will be generated from the provided images and you will be charged **$0.005** extra. You will be given a style_id for such a generation.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/minimax/image-01",
+      "title": "MiniMax (Hailuo AI) Text to Image",
+      "pricingInfoOverride": "For **1 image** your request will cost **$0.01**. For **$1** you can run this model approximately **100** times.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "krea/v3/text-to-image/lora",
+      "title": "Krea 3 Text to Image LoRA",
+      "pricingInfoOverride": "Your request will cost **$0.06** at 1K and **$0.12** above 1K per image. High reasoning adds **$0.04** per image.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "ideogram/v4/fast",
+      "title": "V4.0q [fast]",
+      "pricingInfoOverride": "Your request will cost **$0.00525** per megapixel in **TURBO** mode, **$0.0105** per megapixel in **BALANCED** mode, or **$0.0175** per megapixel in **QUALITY** mode. For example, a 2048 x 2048 image will cost **$0.021**, **$0.042** or **$0.07** based on the mode.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/moss-image",
+      "title": "MOSS Image",
+      "pricingInfoOverride": "Your request will cost **$0.05** per megapixel",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "minimax/h3-image/highspeed/text-to-image",
+      "title": "MiniMax H3 Image Highspeed Text to Image",
+      "pricingInfoOverride": "Billing is based on actual token usage: **$23 per 10 million input text tokens** and **$76 per 10 million output image tokens**. Prompt enhancement is included in reported input text token usage.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "ideogram/v4/instant",
+      "title": "V4.0q [instant]",
+      "pricingInfoOverride": "Your request will cost **$0.0075** per megapixel. For example, a 2048 x 2048 image will cost **$0.03**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/ideogram/v3/generate-transparent",
+      "title": "Ideogram Transparent",
+      "pricingInfoOverride": "Each image costs **$0.03** with TURBO, **$0.06** with BALANCED, and **$0.09** with QUALITY.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "krea/v2/medium/turbo/text-to-image",
+      "title": "Krea 2 Medium Text to Image Turbo",
+      "pricingInfoOverride": "For every image you generate, you will be charged **$0.015** (text-to-image) or **$0.0175** (using image_style_references).",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "bytedance/seedream/v5/pro/us/text-to-image",
+      "title": "Seedream 5.0 Pro US Text to Image",
+      "pricingInfoOverride": "Pricing is **$0.0675 per output image** for an area up to and including **1536 × 1536 pixels**, or **$0.135 per output image** for an area above **1536 × 1536** and up to **2048 × 2048 pixels**. For example, **2 images at 1536 × 1536 would cost $0.135**. ",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2/klein/9b/lora",
+      "title": "FLUX.2 [klein] 9B LoRA",
+      "pricingInfoOverride": "Requests cost **$0.015** per megapixel",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/phota",
+      "title": "Phota Text to Image",
+      "pricingInfoOverride": "Your request will cost **$0.09** per 1K image and **$0.18** per 4K image. Each 1K image costs 1 unit, and each 4K generation costs 2 units, with each unit costing **$0.09**.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "recraft/v4/style/pro/text-to-image",
+      "title": "Recraft V4 Styles Pro Text to Image",
+      "pricingInfoOverride": "Your request will cost **$0.10** per generated image when a **style_id** is provided. If no **style_id** is provided, a new one will be generated from the provided images and you will be charged **$0.005** extra. You will be given a style_id for such a generation.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "recraft/v4/style/text-to-vector",
+      "title": "Recraft V4 Styles Text to Vector",
+      "pricingInfoOverride": "Your request will cost **$0.05** per generated image when a **style_id** is provided. If no **style_id** is provided, a new style_id will be generated from the provided images and you will be charged **$0.005** extra. You will be given a style_id for such a generation.",
+      "discovery": { "tags": ["task:generate-image", "task:generate-vector"] }
+    },
+    {
+      "id": "fal-ai/ernie-image/turbo",
+      "title": "Ernie Image Turbo",
+      "pricingInfoOverride": "Your request will cost **$0.01** per megapixel.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/wan-25-preview/text-to-image",
+      "title": "Wan 2.5 Text to Image",
+      "pricingInfoOverride": "Your request will cost **$0.05** per image.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/ernie-image",
+      "title": "Ernie Image",
+      "pricingInfoOverride": "Your request will cost **$0.03** per megapixel.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "kling/v4/long-image",
+      "title": "Kling Image V4 Long Image",
+      "pricingInfoOverride": "Your request will cost, per long image:\n- **Webpage:** $0.549 at 1K, $0.596 at 2K\n- **Ecommerce, short:** $0.235 at 1K, $0.282 at 2K\n- **Ecommerce, medium:** $0.470 at 1K, $0.549 at 2K\n- **Ecommerce, long:** $0.784 at 1K, $0.862 at 2K\n\nEach reference image adds **$0.003**: style or subject images on webpage, product images on ecommerce. Length applies to ecommerce only. Failed requests are not charged.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2/klein/4b/lora",
+      "title": "FLUX.2 [klein] 4B LoRA",
+      "pricingInfoOverride": "Requests cost **$0.01** per megapixel",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "recraft/v4/style/pro/text-to-vector",
+      "title": "Recraft V4 Styles Pro Text to Vector",
+      "pricingInfoOverride": "Your request will cost **$0.12** per generated image when a **style_id** is provided. If no **style_id** is provided, a new style_id will be generated from the provided images and you will be charged **$0.005** extra. You will be given a style_id for such a generation.",
+      "discovery": { "tags": ["task:generate-image", "task:generate-vector"] }
+    },
+    {
+      "id": "speridlabs/iris-z/small/text-to-image",
+      "title": "Iris-Z Small Text to Image",
+      "pricingInfoOverride": "Billing is calculated per megapixel of the generated image, rounded up to the next whole megapixel. Any image up to **1 MP**, such as **1024x1024** or **512x512**, costs **$0.03**; sizes above 1 MP, up to the **1280x1024** maximum, count as **2 MP** and cost **$0.06**. For **$1** you can generate approximately **33** images at **1024x1024**.",
+      "discovery": { "tags": ["task:check-image-safety", "task:generate-image"] }
+    },
+    {
+      "id": "speridlabs/iris-z/text-to-image",
+      "title": "Iris-Z Text to Image",
+      "pricingInfoOverride": "Billing is calculated per megapixel of the generated image, rounded up to the next whole megapixel. Any image up to **1 MP**, such as **1024x1024** or **512x512**, costs **$0.10**; sizes above 1 MP, up to the **1280x1024** maximum, count as **2 MP** and cost **$0.20**. For **$1** you can generate approximately **10** images at **1024x1024**.",
+      "discovery": { "tags": ["task:check-image-safety", "task:generate-image"] }
+    },
+    {
+      "id": "speridlabs/iris-z/small/text-to-rgbd",
+      "title": "Iris-Z Small Text to RGB-D",
+      "pricingInfoOverride": "Billing is calculated per megapixel of the generated image, rounded up to the next whole megapixel; the depth map and depth array are included. Any image up to **1 MP**, such as **1024x1024** or **512x512**, costs **$0.05**; sizes above 1 MP, up to the **1280x1024** maximum, count as **2 MP** and cost **$0.10**. For **$1** you can generate approximately **20** RGB-D results at **1024x1024**.",
+      "discovery": {
+        "tags": [
+          "task:check-image-safety",
+          "task:colorize-image",
+          "task:estimate-depth",
+          "task:generate-image"
+        ]
+      }
+    },
+    {
+      "id": "fal-ai/vidu/q2/text-to-image",
+      "title": "Vidu",
+      "pricingInfoOverride": "Your request will cost **$0.10** per image.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/boogu-image",
+      "title": "Boogu Image",
+      "pricingInfoOverride": "Your request will cost **$0.04** per megapixel of each generated image (a 1024×1024 image is 1 megapixel). For example, a 1MP image costs **$0.04** and a 2048×2048 (4MP) image costs **$0.16**. Generating multiple images multiplies the cost by the number of images.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "speridlabs/iris-z/text-to-rgbd",
+      "title": "Iris-Z Text to RGB-D",
+      "pricingInfoOverride": "Billing is calculated per megapixel of the generated image, rounded up to the next whole megapixel; the depth map and depth array are included. Any image up to **1 MP**, such as **1024x1024** or **512x512**, costs **$0.14**; sizes above 1 MP, up to the **1280x1024** maximum, count as **2 MP** and cost **$0.28**. For **$1** you can generate approximately **7** RGB-D results at **1024x1024**.",
+      "discovery": {
+        "tags": [
+          "task:check-image-safety",
+          "task:colorize-image",
+          "task:estimate-depth",
+          "task:generate-image"
+        ]
+      }
+    },
+    {
+      "id": "ideogram/v4/lora",
+      "title": "Ideogram V4.0q Text to Image (LoRA)",
+      "pricingInfoOverride": "Your request will cost **$0.01125** per megapixel in **TURBO** mode, **$0.0225** per megapixel in **BALANCED** mode, or **$0.0375** per megapixel in **QUALITY** mode. For example, a 2048 x 2048 image will cost **$0.045**, **$0.09** or **$0.15** based on the mode.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/z-image/turbo/tiling/lora",
+      "title": "Z-Image Turbo Seamless Tiling Lora",
+      "pricingInfoOverride": "Your request will cost **$0.025** per megapixel.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/recraft-20b",
+      "title": "Recraft 20b",
+      "pricingInfoOverride": "Your request will cost **$0.022** per image (or **$0.044** if you are using a vector style). For **$1** you can run this model approximately **45** times.",
+      "discovery": { "tags": ["task:generate-image"] }
+    }
+  ],
+  "image-to-image": [
+    {
+      "id": "google/nano-banana-3/edit",
+      "title": "Nano Banana 3 Edit",
+      "pricingInfoOverride": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output.\nImage tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost; by default we use **1K**.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/nano-banana-pro/edit",
+      "title": "Nano Banana Pro",
+      "pricingInfoOverride": "Pricing per output image is **$0.15 at 1K and 2K** and **$0.30 at 4K**. If web search is used, an additional **$0.015** will be charged. The same rates apply to generation and editing; for example, 4 images at 2K would cost **$0.60**.",
+      "discovery": { "tags": ["task:edit-image", "task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/nano-banana-2/edit",
+      "title": "Nano Banana 2",
+      "pricingInfoOverride": "Pricing per output image is **$0.06 at 0.5K (512px)**, **$0.08 at 1K**, **$0.12 at 2K** and **$0.16 at 4K**. Web or image search adds **$0.015** per image, and high thinking adds **$0.002** per image. The same rates apply to generation and editing; for example, 4 images at 2K would cost **$0.48**.",
+      "discovery": { "tags": ["task:edit-image", "task:generate-image"] }
+    },
+    {
+      "id": "openai/gpt-image-2.6/sunburst/edit",
+      "title": "GPT Image 2.6 Sunburst Edit",
+      "pricingInfoOverride": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/nano-banana/edit",
+      "title": "Nano Banana",
+      "pricingInfoOverride": "Each image costs **$0.0398**. For **$1.00**, you can generate **25** images.",
+      "discovery": { "tags": ["task:edit-image", "task:generate-image"] }
+    },
+    {
+      "id": "google/nano-banana-2.1/edit",
+      "title": "Nano Banana 2.1 Edit",
+      "pricingInfoOverride": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output.\n Image tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost; by default we use **1K**. See the description at the bottom of this page for more details on how much canonical image sizes cost.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "bytedance/seedream/v5.5/edit",
+      "title": "Seedream 5.5 Edit",
+      "pricingInfoOverride": "Billing is calculated per output image, including an input-image fee for each output generated. Each output costs **$0.03** at **1K** or **1.5K**, **$0.0525** at **2K**, or **$0.1185** at **4K**, plus **$0.012 per input image per output**. For custom dimensions, the output rate is **$0.03** up to and including **2,601,123 pixels**, **$0.0525** up to and including **4,624,220 pixels**, and **$0.1185** up to and including **8,294,400 pixels** (3840×2160). For example, with **2 input images**, one output costs **$0.054** at 1.5K, **$0.0765** at 2K or **$0.1425** at 4K; two outputs cost **$0.108**, **$0.153** or **$0.285**, respectively.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "openai/gpt-image-2/edit",
+      "title": "GPT Image 2 API",
+      "pricingInfoOverride": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "openai/gpt-image-2.5/sunburst/edit",
+      "title": "GPT Image 2.5 Sunburst Edit ",
+      "pricingInfoOverride": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "meta/muse-image-2/edit",
+      "title": "Muse Image 2 Edit ",
+      "pricingInfoOverride": "Your request will cost $0.01 per generated image.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "openai/gpt-image-2.5/flare/edit",
+      "title": "GPT Image 2.5 Flare Edit",
+      "pricingInfoOverride": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "openai/gpt-image-2.6/flare/edit",
+      "title": "GPT Image 2.6 Flare Edit",
+      "pricingInfoOverride": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/sam-3/image",
+      "title": "Segment Anything Model 3",
+      "pricingInfoOverride": "Your request will cost **$0.005** per request.",
+      "discovery": { "tags": ["task:segment-image"] }
+    },
+    {
+      "id": "fal-ai/bria/background/remove",
+      "title": "Bria RMBG 2.0",
+      "pricingInfoOverride": "Your request will cost **$0.018** per image without a prompt and **$0.03** per image with a prompt.",
+      "discovery": { "tags": ["task:remove-image-background"] }
+    },
+    {
+      "id": "bytedance/seedream/v5/pro/edit",
+      "title": "Seedream 5.0 Pro Image Editing",
+      "pricingInfoOverride": "You will be charged for both input and output images. The first input image is not charged, and every additional input image will cost **$0.0045**. Tentative pricing is **$0.0675+ $(0.0045 x number of additional input images)** per output image for images of total area less than or equal to **1536x1536** pixels. For output images with area in between **1536x1536** and **2048x2048** pixels, the price is **$0.135 + $(0.0045 x number of additional input images)** per image.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/esrgan",
+      "title": "Upscale Images",
+      "pricingInfoOverride": "Your request will cost **$0.00111** per compute second",
+      "discovery": { "tags": ["task:upscale-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2-pro/edit",
+      "title": "FLUX 2 Pro Edit",
+      "pricingInfoOverride": "Your request will cost **$0.03** for the first megapixel of output, plus **$0.015** per extra megapixel of input and output, rounded up to the nearest megapixel. For example, a **1024x1024** image will cost **$0.03**, and a **1920x1080** image will cost **$0.045** (**$0.03** for first megapixel + **$0.015** for the second megapixel). Similarly, a **512x512** output will cost **$0.03** (**$0.03** for **0.25** megapixels, rounded to **1** megapixel)",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3.1/edit-image",
+      "title": "Flux 3.1 Image",
+      "pricingInfoOverride": "Your request will cost **$0.03** at 1K, **$0.06** at 2K, and **$0.28** at 4K per image. The price depends only on the selected `resolution`; aspect ratio and the number of reference images (up to 10) do not change it.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3/klein/edit-image",
+      "title": "FLUX.3 Klein Image Editing",
+      "pricingInfoOverride": "Pricing per output image is **$0.008 at 768 × 768**, **$0.009 at 1K**, **$0.011 at 1.5K**, **$0.014 at 2K**, and **$0.036 at 4K**. The same  rates apply to generation and editing; for example, **10 images at 1K would cost $0.09**.",
+      "discovery": {
+        "tags": [
+          "task:check-image-safety",
+          "task:composite-image",
+          "task:edit-image",
+          "task:remove-image-object"
+        ]
+      }
+    },
+    {
+      "id": "topaz/upscale/image/precision",
+      "title": "Topaz Upscale Image Precision",
+      "pricingInfoOverride": "Your request will cost **$0.08** per started 24 megapixels of output for every precision model. For example, an output up to 24 MP costs **$0.08**, over 24 MP and up to 48 MP costs **$0.16**, and over 48 MP and up to 72 MP costs **$0.24**.",
+      "discovery": { "tags": ["task:upscale-image"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3/edit-image",
+      "title": "Flux 3 Image",
+      "pricingInfoOverride": "Your request will cost **$0.041** at 768×768, **$0.048** at 1K, **$0.07** at 1.5K, **$0.10** at 2K, and **$0.607** at 4K per image. The price depends only on the selected `resolution`; aspect ratio and the number of reference images (up to 10) do not change it.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2/klein/9b/edit",
+      "title": "FLUX.2 [klein] 9B",
+      "pricingInfoOverride": "Requests cost **$0.011** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024×1024 generation with a 512×512 input image will cost **$0.022** (1 MP input + 1 MP output, each costing **$0.011**).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "xai/grok-imagine-image/edit",
+      "title": "Grok Imagine Image",
+      "pricingInfoOverride": "Your request will cost **$0.022** per image (**$0.02** for image output + **$0.002** for image input).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "xai/grok-imagine-image/v2.0/edit",
+      "title": "Grok Imagine Image 2.0",
+      "pricingInfoOverride": "Your request will cost **$0.04** (low) or **$0.06** (medium) per image for 1K, and **$0.06** (low) or **$0.08** (medium) per image for 2K, plus **$0.01** per input image.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3.1/fast/edit-image",
+      "title": "Flux 3.1 Image Fast",
+      "pricingInfoOverride": "Your request will cost **$0.015** at 1K, **$0.04** at 2K, and **$0.11** at 4K per image. The price depends only on the selected `resolution`; aspect ratio and the number of reference images (up to 10) do not change it.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "ideogram/v4.6/edit",
+      "title": "Ideogram 4.6 Edit",
+      "pricingInfoOverride": "Billing is per output image. At **2K or below**, very low costs **$0.008**, low **$0.03**, medium **$0.06**, and high **$0.22**. Above 2K, low costs **$0.06**, medium **$0.20**, and high **$0.60**; very low is limited to 2K. Reference images, masks, transparency and high precision are free. For example, two medium-quality 2K edits cost **$0.12**.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2/edit",
+      "title": "FLUX 2 Edit",
+      "pricingInfoOverride": "Requests cost **$0.012** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024x1024 generation with 512*512 size image input will cost **$0.024** (1 MP input + 1 MP output, each costing **$0.012**).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "bria/rmbg-3",
+      "title": "RMBG-3.0",
+      "pricingInfoOverride": "Billing is calculated per image. Your request will cost **$0.018** per image. For example, removing the background from **100 images** costs **$1.80**.",
+      "discovery": { "tags": ["task:remove-image-background"] }
+    },
+    {
+      "id": "google/nano-banana-3/layer-decomposition",
+      "title": "Nano Banana 3 Layer Decomposition",
+      "pricingInfoOverride": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output. Image tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost; by default we use **2K**.",
+      "discovery": { "tags": [] }
+    },
+    {
+      "id": "fal-ai/flux-2/flash/edit",
+      "title": "FLUX 2 Flash Edit",
+      "pricingInfoOverride": "Requests cost **$0.005** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024x1024 generation with 512*512 size image input will cost **$0.010** (1 MP input + 1 MP output, each costing **$0.005**).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "microsoft/mai-image-2.7/edit",
+      "title": "MAI-Image-2.7 Edit",
+      "pricingInfoOverride": "Billing is calculated from token usage at **$5 per million text input tokens**, **$8 per million image input tokens**, and **$34 per million image output tokens**. For **1,024 input image tokens** and **1,024 output image tokens**, image-token charges total **$0.043008**, plus text input tokens. The total request cost is rounded up to the nearest **$0.0001**.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "google/nano-banana-lite/edit",
+      "title": "Nano Banana Lite Edit",
+      "pricingInfoOverride": "Text tokens (per 1M): **$0.3125** input, **$1.875** output. Image tokens (per 1M): **$0.3125** input, **$37.50** output. Output images are generated at a fixed 1K (1024x1024px)",
+      "discovery": { "tags": ["task:edit-image", "task:generate-image"] }
+    },
+    {
+      "id": "krea/v3/edit",
+      "title": "Krea 3 Edit",
+      "pricingInfoOverride": "Your request will cost **$0.03** at 1K and **$0.06** above 1K per output image. Each reference image adds **$0.02** at 1K and **$0.07** above 1K. High reasoning adds **$0.02**. Ultra reasoning adds **$0.20**, always bills the output at **$0.06**, and charges **$0.07** for each of the first four reference images and **$0.02** for each one after that, at any size.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "topaz/upscale/image/generative",
+      "title": "Topaz Upscale Image Generative",
+      "pricingInfoOverride": "Your request will cost $0.08 per started 8 megapixels of output with Wonder 4, Wonder 3.5, or Wonder 3, and $0.08 per started 4 megapixels with Wonder, Wonder 2, Recover 3, Standard MAX, Redefine, Recovery, or Recovery V2. A 24 MP output therefore costs $0.24 with Wonder 4, 3.5, or 3, or $0.48 with the other models.",
+      "discovery": { "tags": ["task:upscale-image"] }
+    },
+    {
+      "id": "alibaba/qwen-image-3/edit",
+      "title": "Qwen Image 3 Image Editing",
+      "pricingInfoOverride": "Your request will cost **$0.04** per generated image at 1K resolution, and **$0.075** per generated image at 2K resolution.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/gemini-3-pro-image-preview/edit",
+      "title": "Gemini 3 Pro Image Preview",
+      "pricingInfoOverride": "Pricing per output image is **$0.15 at 1K and 2K** and **$0.30 at 4K**. If web search is used, an additional **$0.015** will be charged. The same rates apply to generation and editing; for example, 4 images at 2K would cost **$0.60**.",
+      "discovery": { "tags": ["task:edit-image", "task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/sam-3-1/image",
+      "title": "Sam 3 1",
+      "pricingInfoOverride": "Your request will cost **$0.01** per request.",
+      "discovery": { "tags": [] }
+    },
+    {
+      "id": "fal-ai/ideogram/remove-background",
+      "title": "Ideogram Remove Background",
+      "pricingInfoOverride": "Each image costs **$0.01**.",
+      "discovery": { "tags": ["task:remove-image-background"] }
+    },
+    {
+      "id": "google/nano-banana-3/upsample",
+      "title": "Nano Banana 3 Upsample",
+      "pricingInfoOverride": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output. Image tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost; by default we use **2K**.",
+      "discovery": { "tags": [] }
+    },
+    {
+      "id": "fal-ai/gemini-25-flash-image/edit",
+      "title": "Gemini 2.5 Flash Image",
+      "pricingInfoOverride": "Each image costs **$0.0398**. For **$1.00**, you can generate **25** images.",
+      "discovery": { "tags": ["task:edit-image", "task:generate-image"] }
+    },
+    {
+      "id": "ideogram/v4.5/edit",
+      "title": "Ideogram V4.5 Edit",
+      "pricingInfoOverride": "Your request will cost **$0.008** per image with Very Low, **$0.03** with Low, **$0.06** with Medium, and **$0.22** with High quality. The image size does not change the price.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "kling/v4/image-to-image",
+      "title": "Kling Image V4 Image to Image",
+      "pricingInfoOverride": "Your request will cost **$0.063** per image at 2K, **$0.094** at 4K and **$0.157** at 8K, plus **$0.003** per reference image or element. You pay for each image returned, so a request for 4 images at 2K with 1 reference image costs **$0.255**. Failed requests are not charged.",
+      "discovery": { "tags": [] }
+    },
+    {
+      "id": "microsoft/mai-image-2.7/flash/edit",
+      "title": "MAI-Image-2.7 Flash Edit",
+      "pricingInfoOverride": "Billing is calculated from token usage at **$1.75 per million text input tokens**, **$2.50 per million image input tokens**, and **$10 per million image output tokens**. For **1,024 input image tokens** and **1,024 output image tokens**, image-token charges total **$0.0128**, plus text input tokens. The total request cost is rounded up to the nearest **$0.0001**.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2-pro/outpaint",
+      "title": "FLUX 2 Pro Outpaint",
+      "pricingInfoOverride": "Your request will cost **$0.03** for the first megapixel of output, plus **$0.015** per extra megapixel of input and output, rounded up to the nearest megapixel. For example, a 1024x1024 image will cost **$0.03**, and a 1920x1080 image will cost **$0.045** (**$0.03** for first megapixel + **$0.015** for the second megapixel). Similarly, a 512x512 output will cost **$0.03** (**$0.03** for 0.25 megapixels, rounded to 1 megapixel).",
+      "discovery": { "tags": ["task:outpaint-image"] }
+    },
+    {
+      "id": "minimax/h3-image/edit",
+      "title": "MiniMax H3 Image Edit",
+      "pricingInfoOverride": "Billed on MiniMax token usage: $2.30 per 1M input text tokens, $1.50 per 1M input image tokens and $3.80 per 1M output image tokens.",
+      "discovery": { "tags": ["task:composite-image", "task:edit-image"] }
+    },
+    {
+      "id": "google/nano-banana-3/segment",
+      "title": "Nano Banana 3 Segment",
+      "pricingInfoOverride": " Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output. Image tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost; by default we use **2K**.",
+      "discovery": { "tags": [] }
+    },
+    {
+      "id": "fal-ai/flux-2-max/edit",
+      "title": "Flux 2 Max",
+      "pricingInfoOverride": "The first processed megapixel will cost **$0.07**. Each additional megapixel will cost **$0.03**. Input images counted as processed megapixel.",
+      "discovery": { "tags": ["task:edit-image", "task:generate-image"] }
+    },
+    {
+      "id": "bria/fibo-edit-1.5/expand",
+      "title": "Bria Expand (FIBO-Edit-1.5)",
+      "pricingInfoOverride": "Your request will cost **$0.04** per image.",
+      "discovery": { "tags": ["task:outpaint-image"] }
+    },
+    {
+      "id": "fal-ai/gemini-3.1-flash-image-preview/edit",
+      "title": "Gemini 3.1 Flash Image Preview",
+      "pricingInfoOverride": "Pricing per output image is **$0.06 at 0.5K (512px)**, **$0.08 at 1K**, **$0.12 at 2K** and **$0.16 at 4K**. Web or image search adds **$0.015** per image, and high thinking adds **$0.002** per image. The same rates apply to generation and editing; for example, 4 images at 2K would cost **$0.48**.",
+      "discovery": { "tags": ["task:edit-image", "task:generate-image"] }
+    },
+    {
+      "id": "ideogram/v4.6/layerize",
+      "title": "Ideogram 4.6 Layerize",
+      "pricingInfoOverride": "Pricing is **$0.04** per input image, including the background layer, plus **$0.03** per foreground layer returned, at both 1K and 2K. Billing stops after 30 foreground layers, so one image costs at most **$0.94**. For example, one background and three foreground layers cost **$0.13**, and one background and 10 foreground layers cost **$0.34**.",
+      "discovery": { "tags": ["task:separate-image-layers"] }
+    },
+    {
+      "id": "bytedance/seedream/v5.5/layerize",
+      "title": "Seedream 5.5 Layerize",
+      "pricingInfoOverride": "Billing is calculated per returned output image, including the base image and every separated layer, plus **$0.012** for the input image once per request. Each output costs **$0.03** at **1K** or **1.5K**, or **$0.0405** at **2K**. With **auto** resolution, the base image determines the rate for all outputs: **$0.03** each up to and including **2,610,000 pixels**, or **$0.0405** each above that area. For example, a request returning **3 images total** (one base image and two layers) costs **$0.102** at 1.5K or **$0.1335** at 2K.",
+      "discovery": { "tags": ["task:separate-image-layers"] }
+    },
+    {
+      "id": "google/nano-banana-3/svg-layering",
+      "title": "Nano Banana 3 SVG Layering",
+      "pricingInfoOverride": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output.\nImage tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost; by default we use **1K**.",
+      "discovery": { "tags": [] }
+    },
+    {
+      "id": "xai/grok-imagine-image/quality/edit",
+      "title": "Grok Imagine Image Editing Quality",
+      "pricingInfoOverride": "Your request will cost **$0.05 per output image** for 1K and **$0.07 per output image** for 2K in addition to **$0.01 per input image**.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "google/nano-banana-3/dense-perception",
+      "title": "Nano Banana 3 Dense Perception",
+      "pricingInfoOverride": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output. Image tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost; by default we use **2K**.",
+      "discovery": { "tags": ["task:estimate-depth", "task:segment-image"] }
+    },
+    {
+      "id": "fal-ai/patina",
+      "title": "PATINA",
+      "pricingInfoOverride": "Your request will cost **$0.01** plus **$0.01** per megapixel, per output map. For example, a 1024x1024 input image generating all 5 map types will cost **$0.06**",
+      "discovery": { "tags": ["task:generate-texture"] }
+    },
+    {
+      "id": "fal-ai/flux-2/turbo/edit",
+      "title": "FLUX 2 Turbo Edit",
+      "pricingInfoOverride": "Requests cost **$0.008** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024x1024 generation with 512*512 size image input will cost **$0.016** (1 MP input + 1 MP output, each costing **$0.008**).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/flux-pro/v1/erase",
+      "title": "Flux Pro Erase",
+      "pricingInfoOverride": "Your request will cost **$0.03** for the first megapixel generated, then **$0.004** for each subsequent megapixel. Each reference megapixel also costs **$0.004** set at **3 MP** minimum.",
+      "discovery": { "tags": ["task:remove-image-object"] }
+    },
+    {
+      "id": "fal-ai/qwen-image-layered",
+      "title": "Qwen Image Layered",
+      "pricingInfoOverride": "Your request will cost **$0.05** per image.",
+      "discovery": { "tags": ["task:separate-image-layers"] }
+    },
+    {
+      "id": "bytedance/seedream/v5/pro/layerize",
+      "title": "Seedream 5.0 Pro Layerize",
+      "pricingInfoOverride": "Your request will cost **$0.03375 per generated layer** for total pixel area under 1536x1536. For total pixel area over 1536x1536, each request will cost **$0.0675 per generated layer** . Please note that total pixel area is determined from the size of the generated base layer.",
+      "discovery": { "tags": ["task:separate-image-layers"] }
+    },
+    {
+      "id": "fal-ai/object-removal/mask",
+      "title": "Object Removal",
+      "pricingInfoOverride": "Your request will cost **$0.006** with **Low Quality**, **$0.012** with **Medium Quality**, **$0.018** with **High Quality**, and **$0.024** with **Best Quality**",
+      "discovery": { "tags": ["task:remove-image-object"] }
+    },
+    {
+      "id": "bria/upscale/image/exact",
+      "title": "Bria Upscale Exact",
+      "pricingInfoOverride": "Your request will cost $0.08 for output images up to 24 MP, $0.16 for outputs above 24 MP and up to 48 MP, and $0.24 for outputs above 48 MP and up to 72 MP.",
+      "discovery": { "tags": ["task:upscale-image"] }
+    },
+    {
+      "id": "fal-ai/kling-image/o3/image-to-image",
+      "title": "Kling Image",
+      "pricingInfoOverride": "Your request will cost **$0.028** per image for **1K/2K**, price will be double for **4K**",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "bria/fibo-2/edit",
+      "title": "Fibo 2.0 Edit",
+      "pricingInfoOverride": "Billing is calculated per edited image. Your request will cost **$0.04** per image. For example, editing **10 images** costs **$0.40**.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "kandinsky/image-sr/v2",
+      "title": "Kandinsky Image SR 2.0",
+      "pricingInfoOverride": "Your request will cost $0.001 per output megapixel (1024×1024 pixels), rounded up to the next whole megapixel.",
+      "discovery": { "tags": [] }
+    },
+    {
+      "id": "bria/increase-resolution",
+      "title": "Bria Increase Resolution: Upscale Images up to 4x Without Losing Detail | fal",
+      "pricingInfoOverride": "Your request will cost **$0.04** per image.",
+      "discovery": { "tags": ["task:upscale-image"] }
+    },
+    {
+      "id": "topaz/upscale/image/creative",
+      "title": "Topaz Upscale Image Creative",
+      "pricingInfoOverride": "Your request will cost **$0.08** per started 2 megapixels of output with Bloom 2, Bloom, or Bloom Realism. For example, a 24 MP output costs **$0.96**.",
+      "discovery": { "tags": ["task:upscale-image"] }
+    },
+    {
+      "id": "fal-ai/ideogram/object-removal",
+      "title": "Ideogram Object Removal",
+      "pricingInfoOverride": "Your request will cost **$0.03** per generation.",
+      "discovery": { "tags": ["task:remove-image-object"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3/klein/base/edit-image/lora",
+      "title": "FLUX 3 Klein Base Edit LoRA",
+      "pricingInfoOverride": "Pricing per output image is **$0.0311 at 768 × 768**, **$0.035 at 1K**, **$0.0428 at 1.5K**, **$0.0544 at 2K**, and **$0.14 at 4K**. The same rates apply to generation and editing; for example, 10 images at 1K would cost **$0.35**.",
+      "discovery": { "tags": ["task:check-image-safety", "task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2-flex/edit",
+      "title": "Flux 2 Flex",
+      "pricingInfoOverride": "Your request will cost **$0.05** per megapixel on both input and output side, rounded up to the nearest megapixel. For example, a **1024x1024** image will cost **$0.05**, and a **1920x1080** image will cost **$0.10** (**$0.05** × **2** megapixels). Similarly, a **512x512** output costs **$0.05** for the output image (**0.26** megapixels, rounded to **1** megapixel); input-image charges are additional.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "bria/fibo-edit-1.5/virtual-try-on",
+      "title": "Bria Virtual Try-On (FIBO-Edit-1.5)",
+      "pricingInfoOverride": "Billing is calculated per generated image at **$0.04**, regardless of resolution. For example, **10 images cost $0.40**.",
+      "discovery": { "tags": ["task:edit-image", "task:virtual-try-on"] }
+    },
+    {
+      "id": "recraft/remove-background",
+      "title": "Recraft Remove Background",
+      "pricingInfoOverride": "Your request will cost **$0.01** per image.",
+      "discovery": { "tags": ["task:generate-vector", "task:remove-image-background"] }
+    },
+    {
+      "id": "topaz/upscale/image/transparent",
+      "title": "Topaz Upscale Image Transparent",
+      "pricingInfoOverride": "Transparent Upscale always produces a fixed 4× enlargement in width and height (16× the source pixel area) and preserves the alpha channel in PNG. Your request will cost **$0.08** per started 24 megapixels of output. For example, 1024×1024 becomes 4096×4096 and costs **$0.08**; 2000×2000 becomes 8000×8000 and costs **$0.24**; 3000×2000 becomes 12000×8000 and costs **$0.32**.",
+      "discovery": { "tags": ["task:upscale-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2/lora/edit",
+      "title": "FLUX 2 Lora Edit",
+      "pricingInfoOverride": "Requests cost **$0.021** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024x1024 generation with 512*512 size image input will cost **$0.042** (1 MP input + 1 MP output, each costing **$0.021**). LoRAs over 2GB in size will accrue an extra 50% charge per GB (2-3GB total lora size will multiply the price by 1.5x, 3-4GB total lora size by 2x, 4-5GB total lora size by 2.5x). The max limit is now 5GB from the older 2GB.",
+      "discovery": { "tags": ["task:edit-image", "task:style-transfer"] }
+    },
+    {
+      "id": "fal-ai/finegrain-eraser/mask",
+      "title": "Finegrain Eraser Mask",
+      "pricingInfoOverride": "Each image costs **$0.04** with Express, **$0.13** with Standard, and **$0.22** with Premium.",
+      "discovery": { "tags": ["task:remove-image-object"] }
+    },
+    {
+      "id": "blackforestlabs/flux-3/klein/edit-image/lora",
+      "title": "FLUX 3 Klein Edit LoRA",
+      "pricingInfoOverride": "Pricing per output image is **$0.0107 at 768 × 768**, **$0.012 at 1K**, **$0.0147 at 1.5K**, **$0.0187 at 2K**, and **$0.048 at 4K**. The same rates apply to generation and editing; for example, 10 images at 1K would cost **$0.12**.",
+      "discovery": { "tags": ["task:check-image-safety", "task:edit-image"] }
+    },
+    {
+      "id": "ideogram/vector/image-to-vector",
+      "title": "Ideogram Vector",
+      "pricingInfoOverride": "Billing is **$0.10 per generated SVG**, in both **default** and **simple** modes. Converting one image into one SVG costs **$0.10**.",
+      "discovery": { "tags": ["task:vectorize-image"] }
+    },
+    {
+      "id": "comfy-org/tatami/image-to-material",
+      "title": "Comfy Tatami Image-to-Material",
+      "pricingInfoOverride": "Your request will cost **$0.04** per megapixel, returning all five map types at the same size as your input.",
+      "discovery": { "tags": ["task:check-image-safety", "task:generate-texture"] }
+    },
+    {
+      "id": "fal-ai/patina/material/extract",
+      "title": "PATINA",
+      "pricingInfoOverride": "Your request will cost **$0.10** plus **$0.02** per megapixel plus **$0.01** per megapixel per map type. When using 2x upscaling, an additional **$0.004** per (pre-upscaling) megapixel per map will be charged, and when using 4x upscaling, an additional **$0.016** per (pre-upscaling) megapixel per map will be charged. For example, A 1024x1024 material with all 5 maps and no upscaling (1K) will cost **$0.17**, and a 2048x2048 material with all 5 maps and 4x upscaling (8K) will cost **$0.70**.",
+      "discovery": { "tags": ["task:generate-texture"] }
+    },
+    {
+      "id": "pixelcut/expand",
+      "title": "Pixelcut Expand",
+      "pricingInfoOverride": "Your request will cost $0.02 per successfully expanded image.",
+      "discovery": { "tags": [] }
+    },
+    {
+      "id": "fal-ai/flux-2/klein/9b/base/edit/lora",
+      "title": "FLUX.2 [klein] 9B Base LoRA",
+      "pricingInfoOverride": "Requests cost **$0.02** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024x1024 generation with 512*512 size image input will cost **$0.04** (1 MP input + 1 MP output, each costing **$0.02**).",
+      "discovery": { "tags": ["task:edit-image", "task:style-transfer"] }
+    },
+    {
+      "id": "bria/guided-remove-background",
+      "title": "Bria Guided Remove Background",
+      "pricingInfoOverride": "Your request will cost **$0.03** per image.",
+      "discovery": { "tags": ["task:remove-image-background"] }
+    },
+    {
+      "id": "fal-ai/sam-3-1/image-rle",
+      "title": "Sam 3 1",
+      "pricingInfoOverride": "Your request will cost **$0.01** per request.",
+      "discovery": { "tags": ["task:segment-image"] }
+    },
+    {
+      "id": "fal-ai/ideogram/v3/reframe",
+      "title": "Ideogram",
+      "pricingInfoOverride": "Each image costs **$0.03** with TURBO, **$0.06** with BALANCED, and **$0.09** with QUALITY.",
+      "discovery": { "tags": ["task:outpaint-image"] }
+    },
+    {
+      "id": "google/virtual-try-on",
+      "title": "Google Virtual Try On",
+      "pricingInfoOverride": "Your request will cost **$0.075** per generated image.",
+      "discovery": { "tags": ["task:virtual-try-on"] }
+    },
+    {
+      "id": "fal-ai/flux-2/klein/9b/edit/lora",
+      "title": "FLUX.2 [klein] 9B LoRA",
+      "pricingInfoOverride": "Requests cost **$0.015** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024x1024 generation with 512*512 size image input will cost **$0.03** (1 MP input + 1 MP output, each costing **$0.015**).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "minimax/h3-image/highspeed/edit",
+      "title": "MiniMax H3 Image Highspeed Edit",
+      "pricingInfoOverride": "Billing is based on actual token usage: **$23 per 10 million input text tokens**, **$30 per 10 million input image tokens**, and **$76 per 10 million output image tokens**. Prompt enhancement is included in reported input text token usage.",
+      "discovery": {
+        "tags": ["task:check-image-safety", "task:composite-image", "task:edit-image"]
+      }
+    },
+    {
+      "id": "fal-ai/film",
+      "title": "FILM",
+      "pricingInfoOverride": "Your request will cost **$0.0013** per compute second.",
+      "discovery": { "tags": ["task:interpolate-frames"] }
+    },
+    {
+      "id": "bytedance/seedream/v5/pro/us/edit",
+      "title": "Seedream 5.0 Pro US Image Editing",
+      "pricingInfoOverride": "You will be charged for both input and output images. The first input image is not charged, and every additional input image will cost **$0.0045**. Tentative pricing is **$0.0675+ $(0.0045 x number of additional input images)** per output image for images of total area less than or equal to **1536x1536** pixels. For output images with area in between **1536x1536** and **2048x2048** pixels, the price is **$0.135 + $(0.0045 x number of additional input images)** per image.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/flux-pro/v1/vto",
+      "title": "FLUX Virtual Try-On ",
+      "pricingInfoOverride": "Billing is calculated at **$0.0375 for the first input megapixel**, plus **$0.005 per additional input megapixel** and **$0.005 per output megapixel**. Each input image and the output are rounded up to whole megapixels separately. For example, **two 1024 × 1024 inputs and one 1024 × 1024 output cost $0.0475**.",
+      "discovery": { "tags": ["task:virtual-try-on"] }
+    },
+    {
+      "id": "fal-ai/smart-resize",
+      "title": "Smart Resize",
+      "pricingInfoOverride": "Your request will cost **$0.15** per output image (charged double for 4K outputs), plus a **$0.05** minimum vision analysis fee per request. For example, five separate one-image requests at standard resolution, each with the minimum **$0.05** analysis fee, cost **$1.00**.",
+      "discovery": { "tags": ["task:resize-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2/klein/9b/base/edit",
+      "title": "FLUX.2 [klein] 9B Base",
+      "pricingInfoOverride": "Requests cost **$0.011** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024×1024 generation with a 512×512 input image will cost **$0.022** (1 MP input + 1 MP output, each costing **$0.011**).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/ideogram/character",
+      "title": "Ideogram V3 Character",
+      "pricingInfoOverride": "Each image costs **$0.10** with TURBO, **$0.15** with BALANCED, and **$0.20** with QUALITY.",
+      "discovery": { "tags": ["task:consistent-character"] }
+    },
+    {
+      "id": "luma/agent/uni-1/v1/edit",
+      "title": "Luma Uni-1 Edit",
+      "pricingInfoOverride": "Each edit costs **$0.042**, plus **$0.003 per reference or source image**. For example, an edit using **1 source image costs $0.045**.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/ideogram/v3/edit",
+      "title": "Ideogram V3 Edit",
+      "pricingInfoOverride": "Each image costs **$0.03** with TURBO, **$0.06** with BALANCED, and **$0.09** with QUALITY.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "ideogram/v4/tiling",
+      "title": "Ideogram V4.0q Tiling",
+      "pricingInfoOverride": "Your request will cost **$0.03** per megapixel in **TURBO** mode, **$0.06** per megapixel in **BALANCED** mode, or **$0.10** per megapixel in **QUALITY** mode.",
+      "discovery": { "tags": ["task:generate-texture"] }
+    },
+    {
+      "id": "fal-ai/phota/edit",
+      "title": "Phota",
+      "pricingInfoOverride": "Your request will cost **$0.09** per 1K image and **$0.18** per 4K image. Each 1K image costs 1 unit, and each 4K image charges 2 units, with each unit costing **$0.09**.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "ideogram/v4/image-to-image",
+      "title": "Ideogram V4.0q Image to Image",
+      "pricingInfoOverride": "Your request will cost **$0.0075** per megapixel in **TURBO** mode, **$0.015** per megapixel in **BALANCED** mode, or **$0.025** per megapixel in **QUALITY** mode. For example, a 2048 x 2048 image will cost **$0.03**, **$0.06** or **$0.10** based on the mode.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/recraft/v3/image-to-image",
+      "title": "Recraft V3",
+      "pricingInfoOverride": "Your request will cost **$0.04** per image (or **$0.08** if you are using a vector style). For **$1** you can run this model approximately **25** times.",
+      "discovery": { "tags": ["task:edit-image", "task:generate-image", "task:generate-vector"] }
+    },
+    {
+      "id": "topaz/restore/image",
+      "title": "Topaz Restore Image",
+      "pricingInfoOverride": "Your request will cost **$0.08** per started 4 megapixels of output with Recover 3 and **$0.08** per started 24 megapixels with Dust-Scratch V2. For example, a 24 MP output costs **$0.48** with Recover 3 or **$0.08** with Dust-Scratch V2.",
+      "discovery": { "tags": ["task:edit-image", "task:restore-image"] }
+    },
+    {
+      "id": "krea/v3/edit/lora",
+      "title": "Krea 3 Edit LoRA",
+      "pricingInfoOverride": "Your request will cost **$0.06** at 1K and **$0.12** above 1K per output image. Each reference image adds **$0.04** at 1K and **$0.14** above 1K. High or ultra reasoning adds **$0.04**.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "luma/agent/uni-1/v1/max/edit",
+      "title": "Luma Uni-1 Edit Max",
+      "pricingInfoOverride": "Each edit costs **$0.102**, plus **$0.003 per reference or source image**. For example, an edit using **1 source image costs $0.105**.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "topaz/sharpen/image",
+      "title": "Topaz Sharpen Image",
+      "pricingInfoOverride": "Billing is calculated at **$0.08 per started 24 megapixels** for classic sharpening models, or **$0.08 per started 20 megapixels** for Super Focus V2 and V3. Output keeps the source resolution. For example, a **24-megapixel image costs $0.08 with a classic model or $0.16 with Super Focus**.",
+      "discovery": { "tags": ["task:sharpen-image"] }
+    },
+    {
+      "id": "fal-ai/object-removal",
+      "title": "Object Removal",
+      "pricingInfoOverride": "Your request will cost **$0.006** with **Low Quality**, **$0.012** with **Medium Quality**, **$0.018** with **High Quality**, and **$0.024** with **Best Quality**",
+      "discovery": { "tags": ["task:remove-image-object"] }
+    },
+    {
+      "id": "fal-ai/marigold-v2",
+      "title": "Marigold V2 Depth",
+      "pricingInfoOverride": "Your request will cost **$0.03** per image. The output size does not change the price.",
+      "discovery": { "tags": ["task:estimate-depth"] }
+    },
+    {
+      "id": "speridlabs/iris-z",
+      "title": "Iris-Z Depth Estimation",
+      "pricingInfoOverride": "Billing is calculated per ensemble member. Each member costs **$0.01**, so a default single-member request costs **$0.01** and a 10-member ensemble costs **$0.10**. For **$1** you can run approximately **100** single-member depth estimates.",
+      "discovery": { "tags": ["task:colorize-image", "task:estimate-depth"] }
+    },
+    {
+      "id": "topaz/adjust/image",
+      "title": "Topaz Adjust Image",
+      "pricingInfoOverride": "Your request will cost **$0.08** per started 24 megapixels of output with Adjust V2, White Balance, or Colorize.",
+      "discovery": { "tags": ["task:colorize-image", "task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/ideogram/character/edit",
+      "title": "Ideogram V3 Character Edit",
+      "pricingInfoOverride": "Each image costs **$0.10** with TURBO, **$0.15** with BALANCED, and **$0.20** with QUALITY.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2/klein/4b/base/edit",
+      "title": "FLUX.2 [klein] 4B Base",
+      "pricingInfoOverride": "Requests cost **$0.009** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024×1024 generation with a 512×512 input image will cost **$0.018** (1 MP input + 1 MP output, each costing **$0.009**).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "topaz/denoise/image",
+      "title": "Topaz Denoise Image",
+      "pricingInfoOverride": "Your request will cost **$0.08** for each started 24 megapixels with Normal, Strong, or Extreme, and **$0.08** for each started 20 megapixels with Denoise Max (generative denoising with detail recovery). Output keeps the source resolution. For example, a 12-megapixel image costs **$0.08** with either family; a 24-megapixel image costs **$0.08** with Normal, Strong, or Extreme, or **$0.16** with Denoise Max.",
+      "discovery": { "tags": ["task:denoise-image"] }
+    },
+    {
+      "id": "fal-ai/ideogram/v3/remix",
+      "title": "Ideogram",
+      "pricingInfoOverride": "Each image costs **$0.03** with TURBO, **$0.06** with BALANCED, and **$0.09** with QUALITY.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/qwen-image/image-to-image",
+      "title": "Qwen Image",
+      "pricingInfoOverride": "Your request will cost **$0.02** per megapixel.",
+      "discovery": { "tags": ["task:edit-image", "task:style-transfer"] }
+    },
+    {
+      "id": "fal-ai/flux-2/klein/4b/edit/lora",
+      "title": "FLUX.2 [klein] 4B LoRA",
+      "pricingInfoOverride": "Requests cost **$0.01** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024x1024 generation with 512*512 size image input will cost **$0.02** (1 MP input + 1 MP output, each costing **$0.01**).",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/flux-2/klein/4b/base/edit/lora",
+      "title": "FLUX.2 [klein] 4B Base LoRA",
+      "pricingInfoOverride": "Requests cost **$0.016** per megapixel of input and output. Input images will be resized to 1MP. For example, a 1024x1024 generation with 512*512 size image input will cost **$0.032** (1 MP input + 1 MP output, each costing **$0.016**).",
+      "discovery": { "tags": ["task:edit-image", "task:style-transfer"] }
+    },
+    {
+      "id": "fal-ai/moondream3-preview/segment",
+      "title": "Moondream3 Preview [Segment]",
+      "pricingInfoOverride": "Your request will cost **$0.40** per million input tokens, and **$3.50** per million output tokens.",
+      "discovery": { "tags": ["task:segment-image"] }
+    },
+    {
+      "id": "fal-ai/dwpose",
+      "title": "DWPose Pose Prediction",
+      "pricingInfoOverride": "Your request will cost **$0.0006** per compute second.",
+      "discovery": { "tags": ["task:detect-pose"] }
+    },
+    {
+      "id": "hitem3d/hi3d/image-to-relief",
+      "title": "Hi3D Image to Relief",
+      "pricingInfoOverride": "Your request will cost **$0.2** per generation.",
+      "discovery": { "tags": ["task:estimate-depth"] }
+    },
+    {
+      "id": "fal-ai/wan-25-preview/image-to-image",
+      "title": "Wan 2.5 Image to Image",
+      "pricingInfoOverride": "Your request will cost **$0.05** per image.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/object-removal/bbox",
+      "title": "Object Removal",
+      "pricingInfoOverride": "Your request will cost **$0.006** with **Low Quality**, **$0.012** with **Medium Quality**, **$0.018** with **High Quality**, and **$0.024** with **Best Quality**",
+      "discovery": { "tags": ["task:remove-image-object"] }
+    },
+    {
+      "id": "fal-ai/vidu/q2/reference-to-image",
+      "title": "Vidu",
+      "pricingInfoOverride": "Your request will cost **$0.10** per image.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "fal-ai/finegrain-eraser",
+      "title": "Finegrain Eraser",
+      "pricingInfoOverride": "Each image costs **$0.18** with Express, **$0.27** with Standard, and **$0.36** with Premium.",
+      "discovery": { "tags": ["task:remove-image-object"] }
+    },
+    {
+      "id": "fal-ai/ideogram/v3/replace-background",
+      "title": "Ideogram Replace Background",
+      "pricingInfoOverride": "Each image costs **$0.03** with TURBO, **$0.06** with BALANCED, and **$0.09** with QUALITY.",
+      "discovery": { "tags": ["task:replace-image-background"] }
+    },
+    {
+      "id": "bria/fibo-edit-1.5/product-holding",
+      "title": "Bria Product Holding (FIBO-Edit-1.5)",
+      "pricingInfoOverride": "Billing is calculated per generated image at **$0.04**, regardless of resolution. For example, **10 images cost $0.40**.",
+      "discovery": { "tags": ["task:composite-image", "task:edit-image"] }
+    },
+    {
+      "id": "speridlabs/iris-z/small",
+      "title": "Iris-Z Small Depth Estimation",
+      "pricingInfoOverride": "Billing is calculated per ensemble member. Each member costs **$0.01**, so a default single-member request costs **$0.01** and a 10-member ensemble costs **$0.10**. For **$1** you can run approximately **100** single-member depth estimates.",
+      "discovery": { "tags": ["task:colorize-image", "task:estimate-depth"] }
+    },
+    {
+      "id": "speridlabs/iris-z/depth-to-image",
+      "title": "Iris-Z Depth to Image",
+      "pricingInfoOverride": "Billing is calculated per megapixel of the generated image, rounded up to the next whole megapixel. A square output at the **1024** or **512** resolution tier is at most **1 MP** and costs **$0.14**; outputs above 1 MP count as **2 MP** and cost **$0.28**. For **$1** you can generate approximately **7** square images at **1024x1024**.",
+      "discovery": { "tags": ["task:colorize-image", "task:estimate-depth"] }
+    },
+    {
+      "id": "fal-ai/boogu-image/edit",
+      "title": "Boogu Image",
+      "pricingInfoOverride": "Your request will cost **$0.04** per megapixel of each generated image (a 1024×1024 image is 1 megapixel). For example, a 1MP image costs **$0.04** and a 2048×2048 (4MP) image costs **$0.16**. Generating multiple images multiplies the cost by the number of images.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "fal-ai/rife",
+      "title": "RIFE",
+      "pricingInfoOverride": "Your request will cost **$0.0013** per compute second.",
+      "discovery": { "tags": ["task:interpolate-frames"] }
+    },
+    {
+      "id": "fal-ai/finegrain-eraser/bbox",
+      "title": "Finegrain Eraser Bbox",
+      "pricingInfoOverride": "Each image costs **$0.09** with Express, **$0.18** with Standard, and **$0.27** with Premium.",
+      "discovery": { "tags": ["task:remove-image-object"] }
+    },
+    {
+      "id": "fal-ai/ideogram/character/remix",
+      "title": "Ideogram V3 Character Remix",
+      "pricingInfoOverride": "Each image costs **$0.10** with TURBO, **$0.15** with BALANCED, and **$0.20** with QUALITY.",
+      "discovery": { "tags": ["task:consistent-character"] }
+    },
+    {
+      "id": "fal-ai/vidu/reference-to-image",
+      "title": "Vidu",
+      "pricingInfoOverride": "Your request will cost **$0.1** per image.",
+      "discovery": { "tags": ["task:generate-image"] }
+    },
+    {
+      "id": "ideogram/v4/image-to-image/lora",
+      "title": "Ideogram V4.0q Image to Image LoRA",
+      "pricingInfoOverride": "Your request will cost **$0.01125** per megapixel in **TURBO** mode, **$0.0225** per megapixel in **BALANCED** mode, or **$0.0375** per megapixel in **QUALITY** mode. For example, a 2048 x 2048 image will cost **$0.045**, **$0.09** or **$0.15** based on the mode.",
+      "discovery": { "tags": ["task:edit-image"] }
+    },
+    {
+      "id": "ideogram/v4/tiling/lora",
+      "title": "Ideogram V4.0q Tiling LoRA",
+      "pricingInfoOverride": "Your request will cost **$0.03375** per megapixel in **TURBO** mode, **$0.0675** per megapixel in **BALANCED** mode, or **$0.1125** per megapixel in **QUALITY** mode.",
+      "discovery": { "tags": ["task:generate-texture"] }
+    },
+    {
+      "id": "speridlabs/iris-z/small/depth-to-image",
+      "title": "Iris-Z Small Depth to Image",
+      "pricingInfoOverride": "Billing is calculated per megapixel of the generated image, rounded up to the next whole megapixel. A square output at the **1024** or **512** resolution tier is at most **1 MP** and costs **$0.05**; outputs above 1 MP count as **2 MP** and cost **$0.10**. For **$1** you can generate approximately **20** square images at **1024x1024**.",
+      "discovery": {
+        "tags": ["task:check-image-safety", "task:colorize-image", "task:estimate-depth"]
+      }
+    }
+  ]
+}

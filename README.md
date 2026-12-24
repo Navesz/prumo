@@ -29,8 +29,8 @@ At the time of writing, this repository contains a build plan, a database schema
 provider survey, the vendored tooling and the M1 skeleton: a typed contract, one
 migration, an account with a session, forced row level security, and a spending cap the
 database enforces. There is **no provider adapter and no generation** — nothing produces
-an image. `docker compose up -d`
-fails, because there is nothing to compose.
+an image. `docker compose up -d` does start: the price index, accounts, caps and the key
+vault run, and CI proves it on every pull request.
 
 Concretely, against the milestones in [PLANO.md](PLANO.md):
 
@@ -51,20 +51,20 @@ this section will say so with a version number.
 
 **The same model costs different money at different providers, and it is not a rounding
 difference.** Two providers, one shared catalogue, read from their own public price pages
-on 2026-08-24:
+on 2026-12-24:
 
-| Model, 1024×1024 | DeepInfra                                                       | Together              | Gap                                 |
-| ---------------- | --------------------------------------------------------------- | --------------------- | ----------------------------------- |
-| FLUX.2 [pro]     | $0.015 / image                                                  | $0.03 / image         | **2.0×**                            |
-| FLUX.2 [dev]     | `$0.01 × (w/1024) × (h/1024) × (steps/28)` → $0.010 at 28 steps | $0.0154 / image       | **1.5×**                            |
-| FLUX.1 [schnell] | `$0.0005 × (w/1024) × (h/1024) × steps` → $0.0020 at 4 steps    | $0.0027 / image       | **1.35×**                           |
-| FLUX1.1 [pro]    | $0.04 / image                                                   | $0.04 / **megapixel** | equal at 1 MP, **2×** apart at 2 MP |
+| Model, 1024×1024  | [DeepInfra](https://deepinfra.com/models/text-to-image)                        | [fal](https://fal.ai/pricing)   | Gap                                 |
+| ----------------- | ------------------------------------------------------------------------------ | ------------------------------- | ----------------------------------- |
+| FLUX.2 [klein] 9B | `$0.015 × (w/1024) × (h/1024)`                                                 | $0.006 / megapixel              | **2.5×**                            |
+| FLUX.1 [schnell]  | `$0.0005 × (w/1024) × (h/1024) × steps` → $0.0020 at 4 steps, until 2027-01-31 | $0.003 / megapixel              | **1.5×**                            |
+| Seedream 5.5      | $0.023 up to 1.5K, $0.04025 up to 2K                                           | $0.03 up to 1.5K, $0.0525 at 2K | **1.3×**                            |
+| FLUX.2 [pro]      | $0.03 for the first megapixel                                                  | $0.03 for the first megapixel   | same price                          |
+| FLUX1.1 [pro]     | $0.04 / image                                                                  | $0.04 / **megapixel**           | equal at 1 MP, **2×** apart at 2 MP |
 
-Sources: `deepinfra.com/pricing`, `together.ai/pricing`, both read on 2026-08-24, method
-`doc` — read from documentation, never called with a real key, never measured. They may
+Read from each model's page, never called with a real key, never measured. They may
 already be stale as you read this, which is the whole reason every price row in Prumo
-carries `fonte`, `coletado_em` and `metodo`, and drops out of the ranking automatically
-after 30 days.
+carries its source, its date and how it was read, and drops out of the ranking
+automatically after 30 days.
 
 That last row is the part a spreadsheet gets wrong. **Price is a formula, not a float.**
 DeepInfra bills FLUX.1[dev] as `$0.009 × (w/1024) × (h/1024) × (iters/25)`; Together bills
@@ -217,43 +217,44 @@ key — any endpoint coming from editable data is a credential exfiltration rout
 
 ## Quick start
 
-**None of this works today.** There is no `compose.yaml`, no Dockerfile and no migration in
-the tree. What follows is the M1 acceptance criterion written down in advance, so the shape
-is fixed before the code exists.
+Needs Docker with Compose v2, and any recent Node to write the `.env` file.
 
-Requirements: Docker Engine with Compose v2 (`docker compose`, not `docker-compose`). The
-compose file will bring up two services, `prumo` and `postgres:17-alpine`; Caddy is an
-optional profile. For working on the code without Docker: Node 24 LTS and PostgreSQL 17.
+<!-- quick-start: CI runs this block on every pull request, from the third line on -->
 
 ```bash
 git clone https://github.com/Navesz/prumo.git
 cd prumo
-cp .env.exemplo .env
-
-# generate the 32-byte KEK that wraps every stored credential
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
-# or: openssl rand -base64 32
-# paste the result into PRUMO_KEK in .env
-
-docker compose up -d
+node scripts/create-env.mjs      # writes .env with two new secrets
+docker compose up -d --wait
 ```
 
-Three commands to be up, plus the key generation. Migrations run at boot under an advisory
-lock, so two containers starting at once do not race. The boot **refuses to start and names
-the missing variable** rather than coming up half-configured. `PRUMO_PAPEL` selects the role
-of the process — `api`, `worker` or `tudo` — and the default single-container deployment is
-`tudo`: one binary serving HTTP, the worker and SSE.
+Open <http://localhost:3000>. Migrations run at boot, and the first account you create
+owns the instance: with `PRUMO_MODO=pessoal`, the default, registration closes after it.
+
+The price index starts empty. Fill it from the public price pages, no key needed:
+
+```bash
+docker compose exec prumo node scripts/coletar.mjs
+```
+
+No Node on the machine? Copy `.env.example` to `.env` and fill `PRUMO_KEK` and
+`PRUMO_PEPPER` with the output of `openssl rand -base64 32`, one run for each.
 
 Two warnings about `PRUMO_KEK`:
 
 - **Losing it is irreversible.** Every stored credential becomes undecryptable ciphertext
-  and every user has to paste their keys again. Keep an offline copy.
+  and every user has to paste their keys again. Keep an offline copy. `create-env.mjs`
+  never replaces one that is already in `.env`.
 - **Keep that copy somewhere other than the database backup.** The single most likely way
   to nullify this entire vault is a backup archive containing both the encrypted rows and
-  the key that opens them.
+  the key that opens them. `npm run backup` writes the database only.
 
-`PRUMO_MODO=pessoal` closes registration, which is the right setting for an instance with
-one user.
+**From another machine.** The price index opens on any address. Signing in needs HTTPS
+everywhere except localhost, so put a proxy with a certificate in front and set
+`PRUMO_URL_PUBLICA` and `PRUMO_TRUSTED_PROXIES`; [.env.example](.env.example) says what goes
+in each.
+
+**To work on the code**, see [CONTRIBUTING.md](CONTRIBUTING.md#run-it).
 
 ## How it compares
 

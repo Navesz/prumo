@@ -150,12 +150,32 @@ export type Verification = z.infer<typeof verification>
 export const providerSecret = z.string().trim().min(8).max(4096)
 
 /**
+ * Why a model has no cost beside it.
+ *
+ * "Not published" is a statement about the provider. It is one of six, and the rarest.
+ */
+export const noCostReason = z.enum([
+  'not_published',
+  /** Published in words or units that do not turn into the cost of one image. */
+  'published_not_parsed',
+  'billed_per_token',
+  /** Seconds of GPU time: the cost depends on how long a run takes. */
+  'billed_by_time',
+  /** Published, and something about it contradicts it or is missing. */
+  'not_verified',
+  /** There is a price list, and it stops below the size asked for. */
+  'size_not_offered',
+])
+
+export type NoCostReason = z.infer<typeof noCostReason>
+
+/**
  * One row of the price index.
  *
  * `costNanoUsd` is null when the price cannot honestly be compared — a
  * per-second video rate, or a per-token price with no tokens-per-image figure
- * recorded. `explanation` always says which, because a blank cell in a price
- * table is read as "free" or as a bug.
+ * recorded. `noCostReason` and `explanation` always say which, because a blank cell in
+ * a price table is read as "free" or as a bug.
  */
 export const indexEntry = z.object({
   modelId: z.string(),
@@ -187,6 +207,23 @@ export const indexEntry = z.object({
   /** Above thirty days old a price leaves the ranking instead of aging into a lie. */
   fresh: z.boolean(),
   note: z.string().nullable(),
+  /** Set exactly when `costNanoUsd` is null. */
+  noCostReason: noCostReason.nullable(),
+  /**
+   * What the cost rests on besides the size. A price per image often is not one number:
+   * it depends on how many steps ran, on the quality mode, and on whether the route is
+   * paid for the picture you send. Set exactly when `costNanoUsd` is not null.
+   */
+  assumes: z
+    .object({
+      /** Billed steps. Null when the provider does not bill by step. */
+      steps: z.number().int().nullable(),
+      /** The provider's own name for its cheapest mode, which is the one shown. */
+      mode: z.string().nullable(),
+      /** One input picture of one megapixel is included. */
+      inputImage: z.boolean(),
+    })
+    .nullable(),
 })
 
 export type IndexEntry = z.infer<typeof indexEntry>

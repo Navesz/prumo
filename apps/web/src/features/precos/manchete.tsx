@@ -8,15 +8,15 @@ import type { Grupo } from './agrupar.js'
 /**
  * A manchete: o que o produto faz, e os quatro números que sustentam a frase.
  *
- * O número que mais importa é o TERCEIRO, e ele é pequeno: de 648 modelos, três
+ * O número que mais importa é o TERCEIRO, e ele é pequeno: de 608 modelos, quinze
  * têm preço em mais de um provedor. A tela não pode inflá-lo nem escondê-lo — a
  * razão de existir do índice é justamente a comparação, e fingir que ela cobre
  * tudo seria vender o que não há.
  *
- * A premissa aparece como etiqueta, e isso é conserto de mentira: todo preço
- * desta tabela é o custo de UMA imagem 1024×1024 com 25 passos. Sem dizer,
- * "US$ 0,200 por mil imagens" parecia um preço absoluto e não a normalização que
- * é.
+ * A premissa aparece como etiqueta: todo preço desta tabela é o custo de UMA imagem
+ * 1024×1024. Os passos não são uma premissa só. Com 25 para todos, a tela cobrava
+ * seis vezes o que o FLUX.1 [schnell] gasta; cada modelo roda no número dele, e o
+ * número está escrito embaixo do preço.
  */
 
 export function Manchete({
@@ -30,7 +30,7 @@ export function Manchete({
   comparaveis: number
   disputados: number
   maisBarato: Grupo | null
-  premissa: { width: number; height: number; steps: number }
+  premissa: { width: number; height: number }
 }) {
   return (
     <div className="flex flex-col gap-5">
@@ -47,14 +47,13 @@ export function Manchete({
             render={
               <Badge variant="outline" className="mt-1 w-fit gap-1.5 font-normal">
                 <Info className="size-3" aria-hidden="true" />
-                {premissa.width}×{premissa.height} · {premissa.steps} passos
+                uma imagem de {premissa.width}×{premissa.height}
               </Badge>
             }
           />
           <TooltipContent>
-            Todo preço aqui é normalizado para uma imagem deste tamanho e deste número de passos.
-            Provedores cobram por megapixel, por passo ou por segundo — sem uma premissa comum, os
-            números não se comparam.
+            Todo preço aqui é o de uma imagem deste tamanho. Quando ele também depende dos passos,
+            do modo ou de uma imagem de entrada, isso está escrito embaixo do número.
           </TooltipContent>
         </Tooltip>
       </div>
@@ -68,12 +67,12 @@ export function Manchete({
         <Numero
           valor={comparaveis.toLocaleString('pt-BR')}
           rotulo="com preço comparável"
-          ajuda="O provedor publica um preço que dá para normalizar para uma imagem. Cobrança por token de saída, por exemplo, não dá."
+          ajuda="O provedor publica um preço que vira o custo de uma imagem. Cobrança por token ou por segundo de GPU, por exemplo, não vira."
         />
         <Numero
           valor={disputados.toLocaleString('pt-BR')}
           rotulo="com preço em dois lugares"
-          ajuda="Os únicos que respondem 'onde rodo ESTE modelo mais barato'. É pouco porque dez dos treze provedores não publicam preço legível por máquina."
+          ajuda="Os únicos que respondem 'onde rodo ESTE modelo mais barato'. É pouco porque os preços de dez provedores ainda não são lidos."
         />
         <Numero
           valor={maisBarato?.maisBarata ? formatarPorMil(maisBarato.maisBarata.costNanoUsd!) : '—'}

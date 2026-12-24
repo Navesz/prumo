@@ -29,8 +29,8 @@ No momento em que isto foi escrito, este repositório contém um plano de constr
 esquema de banco, um levantamento de provedores e o ferramental vendorizado. Contém **zero
 código de geração**: existe o esqueleto do M1 — contrato tipado, uma migration, conta com
 sessão, RLS forçada e teto de gasto imposto pelo banco —, mas nenhum adaptador de provedor,
-nenhum adaptador, nenhum endpoint, nenhuma tela. `docker compose up -d` falha, porque não
-há o que compor.
+nenhuma geração. O `docker compose up -d` sobe: o índice de preços, as contas, os tetos e o
+cofre de chaves rodam, e o CI prova isso em todo pull request.
 
 Concretamente, contra os marcos do [PLANO.md](PLANO.md):
 
@@ -51,19 +51,19 @@ seção vai dizer isso com um número de versão.
 
 **O mesmo modelo custa dinheiro diferente em provedores diferentes, e não é diferença de
 arredondamento.** Dois provedores, um catálogo em comum, lidos das próprias páginas
-públicas de preço em 24/08/2026:
+públicas de preço em 24/12/2026:
 
-| Modelo, 1024×1024 | DeepInfra                                                            | Together                 | Diferença                                  |
-| ----------------- | -------------------------------------------------------------------- | ------------------------ | ------------------------------------------ |
-| FLUX.2 [pro]      | US$ 0,015 / imagem                                                   | US$ 0,03 / imagem        | **2,0×**                                   |
-| FLUX.2 [dev]      | `$0.01 × (w/1024) × (h/1024) × (passos/28)` → US$ 0,010 em 28 passos | US$ 0,0154 / imagem      | **1,5×**                                   |
-| FLUX.1 [schnell]  | `$0.0005 × (w/1024) × (h/1024) × passos` → US$ 0,0020 em 4 passos    | US$ 0,0027 / imagem      | **1,35×**                                  |
-| FLUX1.1 [pro]     | US$ 0,04 / imagem                                                    | US$ 0,04 / **megapixel** | igual em 1 MP, **2×** de diferença em 2 MP |
+| Modelo, 1024×1024 | [DeepInfra](https://deepinfra.com/models/text-to-image)                           | [fal](https://fal.ai/pricing)       | Diferença                                  |
+| ----------------- | --------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------ |
+| FLUX.2 [klein] 9B | `$0.015 × (w/1024) × (h/1024)`                                                    | US$ 0,006 / megapixel               | **2,5×**                                   |
+| FLUX.1 [schnell]  | `$0.0005 × (w/1024) × (h/1024) × passos` → US$ 0,0020 em 4 passos, até 31/01/2027 | US$ 0,003 / megapixel               | **1,5×**                                   |
+| Seedream 5.5      | US$ 0,023 até 1.5K, US$ 0,04025 até 2K                                            | US$ 0,03 até 1.5K, US$ 0,0525 em 2K | **1,3×**                                   |
+| FLUX.2 [pro]      | US$ 0,03 pelo primeiro megapixel                                                  | US$ 0,03 pelo primeiro megapixel    | mesmo preço                                |
+| FLUX1.1 [pro]     | US$ 0,04 / imagem                                                                 | US$ 0,04 / **megapixel**            | igual em 1 MP, **2×** de diferença em 2 MP |
 
-Fontes: `deepinfra.com/pricing`, `together.ai/pricing`, ambas lidas em 24/08/2026, método
-`doc` — lido de documentação, nunca chamado com chave real, nunca medido. Podem já estar
-velhas enquanto você lê, que é exatamente a razão de toda linha de preço do Prumo carregar
-`fonte`, `coletado_em` e `metodo` e sair do ranking sozinha depois de 30 dias.
+Lidos da página de cada modelo, nunca chamados com chave real, nunca medidos. Podem já
+estar velhos enquanto você lê, que é exatamente a razão de toda linha de preço do Prumo
+carregar a fonte, a data e como foi lida, e sair do ranking sozinha depois de 30 dias.
 
 A última linha é a parte que uma planilha erra. **Preço é fórmula, não float.** A DeepInfra
 cobra o FLUX.1[dev] como `$0.009 × (w/1024) × (h/1024) × (iters/25)`; a Together cobra o
@@ -216,43 +216,45 @@ qualquer endpoint vindo de dado editável é rota de exfiltração de credencial
 
 ## Início rápido
 
-**Nada disto funciona hoje.** Não há `compose.yaml`, não há Dockerfile e não há migration na
-árvore. O que vem abaixo é o critério de aceite do M1 escrito com antecedência, para o
-formato ficar fixo antes de o código existir.
+Precisa de Docker com Compose v2, e de qualquer Node recente para escrever o `.env`.
 
-Requisitos: Docker Engine com Compose v2 (`docker compose`, não `docker-compose`). O arquivo
-de compose vai subir dois serviços, `prumo` e `postgres:17-alpine`; o Caddy é um perfil
-opcional. Para trabalhar no código sem Docker: Node 24 LTS e PostgreSQL 17.
+<!-- quick-start: o CI roda este bloco em todo pull request, da terceira linha em diante -->
 
 ```bash
 git clone https://github.com/Navesz/prumo.git
 cd prumo
-cp .env.exemplo .env
-
-# gera a KEK de 32 bytes que envelopa toda credencial guardada
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
-# ou: openssl rand -base64 32
-# cole o resultado em PRUMO_KEK no .env
-
-docker compose up -d
+node scripts/create-env.mjs      # escreve o .env com dois segredos novos
+docker compose up -d --wait
 ```
 
-Três comandos para subir, mais a geração da chave. As migrações rodam no boot sob advisory
-lock, então dois contêineres subindo ao mesmo tempo não disputam. O boot **recusa subir
-nomeando a variável faltante**, em vez de levantar meio configurado. `PRUMO_PAPEL` escolhe o
-papel do processo — `api`, `worker` ou `tudo` — e o padrão de contêiner único é `tudo`: um
-binário servindo HTTP, worker e SSE.
+Abra <http://localhost:3000>. As migrações rodam no boot, e a primeira conta criada é a dona
+da instância: com `PRUMO_MODO=pessoal`, que é o padrão, o registro fecha depois dela.
+
+O índice de preços começa vazio. Preencha com as páginas públicas de preço, sem chave
+nenhuma:
+
+```bash
+docker compose exec prumo node scripts/coletar.mjs
+```
+
+Não tem Node na máquina? Copie `.env.example` para `.env` e preencha `PRUMO_KEK` e
+`PRUMO_PEPPER` com a saída de `openssl rand -base64 32`, uma rodada para cada.
 
 Dois avisos sobre a `PRUMO_KEK`:
 
 - **Perdê-la é irreversível.** Toda credencial guardada vira texto cifrado indecifrável e
-  todo usuário precisa colar as chaves de novo. Mantenha uma cópia offline.
+  todo usuário precisa colar as chaves de novo. Mantenha uma cópia offline. O
+  `create-env.mjs` nunca troca uma que já está no `.env`.
 - **Guarde essa cópia em lugar diferente do backup do banco.** O jeito mais provável de
   anular este cofre inteiro é um arquivo de backup contendo as linhas cifradas e a chave que
-  as abre.
+  as abre. O `npm run backup` grava só o banco.
 
-`PRUMO_MODO=pessoal` fecha o registro, que é a configuração certa para uma instância de um
-usuário só.
+**De outra máquina.** O índice de preços abre em qualquer endereço. Entrar na conta exige
+HTTPS em todo lugar menos em localhost: ponha um proxy com certificado na frente e preencha
+`PRUMO_URL_PUBLICA` e `PRUMO_TRUSTED_PROXIES`; o [.env.example](.env.example) diz o que vai
+em cada uma.
+
+**Para mexer no código**, veja o [CONTRIBUTING.md](CONTRIBUTING.md#run-it).
 
 ## Como se compara
 

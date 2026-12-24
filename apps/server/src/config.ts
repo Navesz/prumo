@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import * as z from 'zod'
 
 /**
@@ -9,22 +10,53 @@ import * as z from 'zod'
  * paid API key, so "later" is not acceptable.
  */
 
-const base64Key32 = z.string().refine(
-  (value) => {
-    try {
-      return Buffer.from(value, 'base64').length === 32
-    } catch {
-      return false
-    }
-  },
-  {
-    message:
-      "must be exactly 32 bytes encoded as base64 — generate with: node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64'))\"",
-  },
+const CREATE_ENV = '`node scripts/create-env.mjs` writes a .env with everything required.'
+
+/**
+ * `NAME=` in a .env arrives as an empty string. To the person reading the message
+ * that is the same thing as not setting it, so it gets the same message.
+ */
+const required = <T extends z.ZodType<unknown, string>>(shape: (text: z.ZodString) => T) =>
+  z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    shape(z.string({ error: `is not set. ${CREATE_ENV}` })),
+  )
+
+const base64Key32 = required((text) =>
+  text.refine((value) => Buffer.from(value, 'base64').length === 32, {
+    error: 'must be exactly 32 bytes encoded as base64, as in: openssl rand -base64 32',
+  }),
 )
 
+/**
+ * Addresses, and never a number of hops. Fastify answers a hop count by trusting
+ * nobody, because a count says nothing about who is on the other end of the
+ * socket. A range that covers everybody is refused for the same reason.
+ */
+function isProxyAddress(entry: string): boolean {
+  const [address = '', prefix, ...rest] = entry.split('/')
+  const family = isIP(address)
+  if (family === 0 || rest.length > 0) return false
+  if (prefix === undefined) return true
+  return /^\d+$/.test(prefix) && Number(prefix) >= 1 && Number(prefix) <= (family === 4 ? 32 : 128)
+}
+
+const proxyList = z
+  .string()
+  .default('')
+  .transform((value) =>
+    value
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry !== ''),
+  )
+  .refine((entries) => entries.every(isProxyAddress), {
+    error:
+      'must be the addresses of your proxies, separated by commas, such as 172.18.0.5 or 172.16.0.0/12',
+  })
+
 const schema = z.object({
-  DATABASE_URL: z.string().min(1, 'is required'),
+  DATABASE_URL: required((text) => text),
 
   /**
    * Losing this is irreversible: every stored provider key becomes unreadable.
@@ -42,17 +74,26 @@ const schema = z.object({
   HOST: z.string().default('0.0.0.0'),
 
   /**
-   * Empty is a supported, common case: a self-host behind NAT. No webhook gets
-   * registered and polling covers everything. No product path depends on it.
+   * The address people type. Empty is a supported, common case: an instance used
+   * on the machine it runs on. The price index opens on any address either way;
+   * what this decides is where signing in is allowed. See http/public-address.ts.
    */
-  PRUMO_URL_PUBLICA: z.union([z.url(), z.literal('')]).default(''),
+  PRUMO_URL_PUBLICA: z
+    .union([z.literal(''), z.url({ protocol: /^https?$/ })], {
+      error: 'must be a full address, such as https://prumo.example.com',
+    })
+    .default(''),
+
+  /**
+   * Whose X-Forwarded-* headers to believe. Empty means nobody: a header is
+   * something any client can write, and the sign-in limit counts by address.
+   */
+  PRUMO_TRUSTED_PROXIES: proxyList,
 
   PRUMO_ARMAZENAMENTO: z.enum(['disco', 's3']).default('disco'),
   PRUMO_DIR_BLOBS: z.string().default('./var/blobs'),
 
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
-
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 })
 
 export type Config = Readonly<{
@@ -64,10 +105,10 @@ export type Config = Readonly<{
   port: number
   host: string
   publicUrl: string | null
+  trustedProxies: readonly string[]
   storage: 'disco' | 's3'
   blobDir: string
   logLevel: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal'
-  nodeEnv: 'development' | 'test' | 'production'
   servesHttp: boolean
   runsWorker: boolean
 }>
@@ -100,10 +141,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: raw.PORT,
     host: raw.HOST,
     publicUrl: raw.PRUMO_URL_PUBLICA === '' ? null : raw.PRUMO_URL_PUBLICA,
+    trustedProxies: raw.PRUMO_TRUSTED_PROXIES,
     storage: raw.PRUMO_ARMAZENAMENTO,
     blobDir: raw.PRUMO_DIR_BLOBS,
     logLevel: raw.LOG_LEVEL,
-    nodeEnv: raw.NODE_ENV,
     servesHttp: raw.PRUMO_PAPEL !== 'worker',
     runsWorker: raw.PRUMO_PAPEL !== 'api',
   })

@@ -1,8 +1,9 @@
 import { Card } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { custoMensal, formatarPorMil, formatarUnitario } from '@/preco.js'
-import type { Grupo } from './agrupar.js'
-import { Etiquetas, Preco, Procedencia, Provedores } from './celulas.js'
+import { emDia, motivoDe, type Grupo } from './agrupar.js'
+import { Caminho, Etiquetas, Preco, Procedencia, Provedores, Suposicoes } from './celulas.js'
+import { NO_LUGAR_DO_PRECO } from './motivos.js'
 
 /**
  * Abaixo de `md`, cartão em vez de tabela.
@@ -43,10 +44,7 @@ export function Cartoes({
                 </div>
 
                 <div className="shrink-0">
-                  <Preco entrada={barata} faixa={faixa} compacto />
-                  {barata?.costNanoUsd && (
-                    <p className="mt-1 text-[0.7rem] text-muted-foreground">mil imagens</p>
-                  )}
+                  <Preco entrada={barata} motivo={g.motivo} faixa={faixa} compacto />
                 </div>
               </div>
 
@@ -56,22 +54,31 @@ export function Cartoes({
                   aberto={abertoAqui}
                   aoAbrir={() => aoAbrir(abertoAqui ? null : g.chave)}
                 />
-                <Procedencia entrada={barata} />
+                <Procedencia entrada={g.ofertas[0] ?? null} />
               </div>
 
               {abertoAqui && (
                 <ul className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
                   {g.ofertas.map((o) => (
-                    <li
-                      key={o.modelId}
-                      className="flex items-baseline justify-between gap-3 text-xs"
-                    >
-                      <span className="min-w-0 truncate text-muted-foreground">
+                    <li key={o.modelId} className="flex items-start justify-between gap-3 text-xs">
+                      <span className="min-w-0 break-words text-muted-foreground">
                         {o.providerName} · {o.name}
+                        {!o.modelId.endsWith(`:${o.name}`) && (
+                          <span className="block">
+                            <Caminho entrada={o} />
+                          </span>
+                        )}
                       </span>
-                      <span className="shrink-0 font-mono tabular-nums">
-                        {o.costNanoUsd ? formatarPorMil(o.costNanoUsd) : '—'}
-                      </span>
+                      {emDia(o) ? (
+                        <span className="shrink-0 text-right font-mono tabular-nums">
+                          {formatarPorMil(o.costNanoUsd!)}
+                          <Suposicoes entrada={o} />
+                        </span>
+                      ) : (
+                        <span className="shrink-0 text-right text-muted-foreground">
+                          {NO_LUGAR_DO_PRECO[motivoDe(o)!]}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
