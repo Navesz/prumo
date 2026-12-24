@@ -4,6 +4,7 @@ import { createBudgets } from '../src/app/budgets.js'
 import { createCatalog } from '../src/app/catalog.js'
 import type { UserRecord } from '../src/app/ports.js'
 import type { CollectedModel, CollectedPrice, Unpriced } from '../src/collectors/index.js'
+import { collectInto, type ProviderReport } from '../src/collectors/run.js'
 import { markMissing, pricedModels, writeCatalog } from '../src/db/catalog.js'
 import { APP_ROLE, createDb, createPool } from '../src/db/connection.js'
 import { migrateToLatest } from '../src/db/migrate.js'
@@ -11,6 +12,7 @@ import * as priceReasons from '../src/db/migrations/20261224_0007_price_reasons.
 import { createUnitOfWork } from '../src/db/unit-of-work.js'
 import { createIds } from '../src/security/identity.js'
 import { claimTestDatabase, ensureTestDatabase, testDatabaseUrl } from './exclusive-database.js'
+import { recorded } from './recorded-providers.js'
 
 /**
  * The tests a mock cannot do.
@@ -435,6 +437,79 @@ describe('the stored price index', () => {
 
     await writeCatalog(adminDb, [collected('acme/goes', bySize, hoursAgo(0))])
     expect((await index()).map((e) => e.name).sort()).toEqual(['acme/goes', 'acme/stays'])
+  })
+
+  // The day the answers were recorded, and the day after. With today's date, a model that
+  // was announced to stop on 2027-01-31 would disappear from these tests that day.
+  const recordedOn = new Date('2026-12-24T12:00:00Z')
+  const nextDay = new Date('2026-12-25T12:00:00Z')
+
+  async function collectAll(fetchImpl: typeof globalThis.fetch, at: Date) {
+    const reports: Record<string, ProviderReport> = {}
+    for await (const report of collectInto(adminDb, { fetchImpl, now: () => at })) {
+      reports[report.provider] = report
+    }
+    return reports
+  }
+
+  run('stores a whole collection, and a second one changes nothing', async () => {
+    await empty()
+    const first = await collectAll(recorded, recordedOn)
+    const priced = Object.values(first).map((r) => r.stored?.pricesOpened)
+    expect(first.fal?.unpriced[0]?.[0]).toBe('published_not_parsed')
+    expect(priced.every((count) => (count ?? 0) > 0)).toBe(true)
+
+    // From the provider's answer to the row on the screen, through Postgres.
+    const entries = new Map((await index()).map((e) => [e.modelId, e.costNano]))
+    expect(entries.get('deepinfra:black-forest-labs/FLUX-1-schnell')).toBe(2_000_000n)
+    expect(entries.get('fal:fal-ai/nano-banana-2')).toBe(80_000_000n)
+    expect(entries.get('fal:fal-ai/flux-2/klein/9b/edit')).toBe(22_000_000n)
+    expect(entries.get('openrouter:google/gemini-3.1-flash-image')).toBeNull()
+
+    const second = await collectAll(recorded, nextDay)
+    for (const { stored } of Object.values(second)) {
+      expect(stored).toMatchObject({ pricesOpened: 0, pricesClosed: 0, retired: 0 })
+    }
+    expect(Object.values(second).map((r) => r.stored?.unchanged)).toEqual(priced)
+  })
+
+  run('keeps the last prices when a provider rewrites its pages', async () => {
+    await empty()
+    await collectAll(recorded, recordedOn)
+    const before = await pricedModels(adminDb, 'fal')
+
+    // Every sentence replaced by one nobody has written a template for.
+    const reworded: typeof globalThis.fetch = async (input, init) => {
+      const answer = await recorded(input, init)
+      if (!String(input).startsWith('https://fal.ai/api/')) return answer
+      const body = (await answer.json()) as { items: object[]; pages: number }
+      const items = body.items.map((item) => ({ ...item, pricingInfoOverride: 'Ask us.' }))
+      return new Response(JSON.stringify({ ...body, items }))
+    }
+    const after = await collectAll(reworded, nextDay)
+
+    expect(after.fal).toMatchObject({
+      stored: null,
+      refusedBecause: expect.stringMatching(/^only 0 models/),
+    })
+    expect(after.deepinfra?.stored).not.toBeNull()
+    expect(await pricedModels(adminDb, 'fal')).toBe(before)
+  })
+
+  run('retires nothing when part of a provider did not answer', async () => {
+    await empty()
+    await collectAll(recorded, recordedOn)
+    const before = (await index()).length
+
+    const partial: typeof globalThis.fetch = async (input, init) =>
+      String(input).endsWith('/fal-ai/sana/llms.txt')
+        ? new Response('busy', { status: 503 })
+        : recorded(input, init)
+    const after = await collectAll(partial, nextDay)
+
+    expect(after.fal?.errors).toEqual(['fal-ai/sana: HTTP 503'])
+    expect(after.fal?.stored?.retired).toBe(0)
+    expect((await index()).length).toBe(before)
   })
 
   run('closes the prices of the version that misread them', async () => {

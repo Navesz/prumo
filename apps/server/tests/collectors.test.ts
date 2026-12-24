@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { deepInfraCollector, parsePricing } from '../src/collectors/deepinfra.js'
 import { falCollector, readPricePage } from '../src/collectors/fal.js'
@@ -14,69 +13,16 @@ import { openRouterCollector } from '../src/collectors/openrouter.js'
 import { KNOWN_WORDINGS, readPriceSentence } from '../src/collectors/price-sentence.js'
 import { judge } from '../src/collectors/verdict.js'
 import { costPerImage, REFERENCE_TARGET } from '../src/domain/pricing.js'
+import { deepInfra, pricePages, recorded, sentences } from './recorded-providers.js'
 
 /**
  * The three collectors against what the providers answered on 2026-12-24.
  *
- * Nothing here touches the network. The payloads were recorded, trimmed to the fields
- * the collectors read, and saved in `fixtures/`. The expected amounts were read from the
- * providers' own pages by a person, not taken from the parser.
+ * Nothing here touches the network. The expected amounts were read from the providers'
+ * own pages, not taken from the parser.
  */
 
 const NOW = new Date('2026-12-24T12:00:00Z')
-
-function fixture<T>(name: string): T {
-  return JSON.parse(readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), 'utf8')) as T
-}
-
-interface FalItem {
-  id: string
-  category?: string
-  page?: string
-  pricingInfoOverride?: string
-}
-const sentences = fixture<{ 'text-to-image': FalItem[]; 'image-to-image': FalItem[] }>(
-  'fal-sentences',
-)
-const pricePages = fixture<{ models: FalItem[] }>('fal-price-pages').models
-const deepInfra = fixture<{ models: Array<{ model_name: string; pricing: object }> }>(
-  'deepinfra-models',
-).models
-
-const SCHEDULES: Record<string, string> = {
-  'black-forest-labs/FLUX-2-pro':
-    '<p><strong>Output: The first megapixel is charged $0.03 and then each subsequent MP will be charged $0.015</strong></p>',
-  'black-forest-labs/FLUX-2-max':
-    '<p><strong>Output: The first megapixel is charged $0.07 and then each subsequent MP will be charged $0.03</strong></p>',
-}
-
-/** Answers like the two providers did, and 404 for anything the collectors made up. */
-const recorded: typeof globalThis.fetch = async (input) => {
-  const url = new URL(String(input))
-  const json = (body: unknown) => new Response(JSON.stringify(body))
-
-  if (url.href.startsWith('https://fal.ai/api/models?')) {
-    const category = url.searchParams.get('categories') as 'text-to-image' | 'image-to-image'
-    const items = [
-      ...sentences[category],
-      ...pricePages.filter((m) => m.category === category).map((m) => ({ ...m, page: undefined })),
-    ]
-    // Two pages, so a collector that stops after the first one is caught.
-    const half = Math.ceil(items.length / 2)
-    const page = Number(url.searchParams.get('page'))
-    return json({ items: items.slice((page - 1) * half, page * half), pages: 2 })
-  }
-
-  const priced = /^https:\/\/fal\.ai\/models\/(.+)\/llms\.txt$/.exec(url.href)?.[1]
-  const page = pricePages.find((m) => m.id === priced)?.page
-  if (page !== undefined) return new Response(page)
-
-  if (url.href === 'https://api.deepinfra.com/models/list') return json(deepInfra)
-  const schedule = SCHEDULES[url.pathname.slice(1)]
-  if (url.host === 'deepinfra.com' && schedule !== undefined) return new Response(schedule)
-
-  return new Response('not found', { status: 404 })
-}
 
 /** nano-USD for one 1024x1024 image, or the reason there is none. */
 function cost(price: CollectedPrice | Unpriced, size = 1024): bigint | string {

@@ -11,18 +11,9 @@
 //
 // Every provider that publishes NOTHING machine-readable is reported by name at
 // the end. Silence would read as "no prices exist".
-import { falCollector } from '../apps/server/dist/collectors/fal.js'
-import { isUnpriced } from '../apps/server/dist/collectors/index.js'
-import { openRouterCollector } from '../apps/server/dist/collectors/openrouter.js'
-import { deepInfraCollector } from '../apps/server/dist/collectors/deepinfra.js'
-import { judge } from '../apps/server/dist/collectors/verdict.js'
+import { collectInto } from '../apps/server/dist/collectors/run.js'
+import { catalogCounts } from '../apps/server/dist/db/catalog.js'
 import { createDb, createPool, unreachableDatabase } from '../apps/server/dist/db/connection.js'
-import {
-  catalogCounts,
-  markMissing,
-  pricedModels,
-  writeCatalog,
-} from '../apps/server/dist/db/catalog.js'
 
 const url = process.env.DATABASE_URL
 if (!url) {
@@ -32,8 +23,6 @@ if (!url) {
 
 const pool = createPool({ connectionString: url, applicationName: 'prumo-collector', max: 2 })
 const db = createDb(pool)
-
-const COLLECTORS = [falCollector, openRouterCollector, deepInfraCollector]
 
 // Named so the report can say what is missing rather than leaving a gap.
 const NO_MACHINE_READABLE_PRICE = [
@@ -57,17 +46,7 @@ const WITHOUT_A_PRICE = {
   not_published: 'not published',
 }
 
-/** "31 billed per token · 48 billed by GPU time", most common first. */
-function missing(models) {
-  const counts = new Map()
-  for (const { price } of models) {
-    if (isUnpriced(price)) counts.set(price.reason, (counts.get(price.reason) ?? 0) + 1)
-  }
-  return [...counts]
-    .sort(([, a], [, b]) => b - a)
-    .map(([reason, count]) => `${count} ${WITHOUT_A_PRICE[reason]}`)
-    .join(' · ')
-}
+const column = (value, width) => String(value).padStart(width)
 
 // Before the first request: a run that cannot store what it reads should not ask three
 // companies for it.
@@ -77,33 +56,28 @@ await catalogCounts(db).catch((error) => {
 })
 
 try {
-  for (const collector of COLLECTORS) {
-    const { provider } = collector
-    const startedAt = new Date()
-    const result = await collector.collect(globalThis.fetch, startedAt)
-    const verdict = judge(result, await pricedModels(db, provider))
+  for await (const report of collectInto(db)) {
+    const { provider, models, unpriced, errors, stored, refusedBecause } = report
 
-    for (const error of result.errors) process.stderr.write(`  ! ${provider}: ${error}\n`)
+    for (const error of errors) process.stderr.write(`  ! ${provider}: ${error}\n`)
+    if (errors.length > 0 || stored === null) process.exitCode = 1
 
-    if (!verdict.store) {
-      process.stderr.write(`  ! ${provider}: nothing was stored, because ${verdict.why}\n`)
-      process.exitCode = 1
+    if (stored === null) {
+      process.stderr.write(`  ! ${provider}: nothing was stored, because ${refusedBecause}\n`)
       continue
     }
 
-    const written = await writeCatalog(db, result.models)
-    const retired = verdict.complete ? await markMissing(db, provider, startedAt) : 0
-    if (!verdict.complete) process.exitCode = 1
-
-    const without = missing(result.models)
     process.stdout.write(
-      `${provider.padEnd(12)} ${String(result.models.length).padStart(4)} models · ` +
-        `${String(written.pricesOpened).padStart(3)} new prices · ` +
-        `${String(written.pricesClosed).padStart(3)} closed · ` +
-        `${String(written.unchanged).padStart(3)} unchanged · ` +
-        `${String(retired).padStart(3)} models gone\n` +
-        (without === '' ? '' : `${' '.repeat(18)}no price to compare: ${without}\n`),
+      `${provider.padEnd(12)} ${column(models, 4)} models · ` +
+        `${column(stored.pricesOpened, 3)} new prices · ` +
+        `${column(stored.pricesClosed, 3)} closed · ` +
+        `${column(stored.unchanged, 3)} unchanged · ` +
+        `${column(stored.retired, 3)} models gone\n`,
     )
+    if (unpriced.length > 0) {
+      const reasons = unpriced.map(([reason, count]) => `${count} ${WITHOUT_A_PRICE[reason]}`)
+      process.stdout.write(`${' '.repeat(18)}no price to compare: ${reasons.join(' · ')}\n`)
+    }
   }
 
   const counts = await catalogCounts(db)
