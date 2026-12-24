@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Prints the quick start commands of the README, for CI to run.
+// Prints one block of commands from the README, for CI to run.
 //
-//   node .github/scripts/quick-start.mjs > quick-start.sh
+//   node .github/scripts/readme-commands.mjs quick-start > quick-start.sh
 //
-// The compose-smoke job runs what this prints instead of a copy of it, so the
-// README cannot drift from what is tested. Both READMEs have to carry the same
+// A block has a name when the line above it is a comment that starts with one:
+// `<!-- quick-start: ... -->`. The jobs run what this prints and not a copy of it, so
+// the README cannot drift from what is tested. Both READMEs have to carry the same
 // commands; only the comments may differ, because those are translated.
 //
 // `git clone` and `cd` are checked and left out: CI already has a checkout, and
@@ -12,12 +13,18 @@
 import { readFileSync } from 'node:fs'
 
 const READMES = ['README.md', 'README.pt-BR.md']
-const BLOCK = /<!-- quick-start:.*?-->\s*```bash\n(.*?)```/s
-const ALREADY_DONE = ['git clone https://github.com/Navesz/prumo.git', 'cd prumo']
+const ALREADY_DONE = {
+  'quick-start': ['git clone https://github.com/Navesz/prumo.git', 'cd prumo'],
+}
+
+const name = process.argv[2]
+if (!/^[a-z-]+$/.test(name ?? '')) throw new Error('Which block? For example: quick-start')
 
 function commandsOf(path) {
-  const block = BLOCK.exec(readFileSync(path, 'utf8'))?.[1]
-  if (block === undefined) throw new Error(`${path}: no block after a "quick-start:" comment`)
+  const block = new RegExp(`<!-- ${name}:.*?-->\\s*\`\`\`bash\\n(.*?)\`\`\``, 's').exec(
+    readFileSync(path, 'utf8'),
+  )?.[1]
+  if (block === undefined) throw new Error(`${path}: no block after a "${name}:" comment`)
   return block
     .split('\n')
     .map((line) => line.replace(/(^|\s)#.*$/, '').trim())
@@ -27,15 +34,14 @@ function commandsOf(path) {
 const [english, portuguese] = READMES.map(commandsOf)
 
 if (english.join('\n') !== portuguese.join('\n')) {
-  throw new Error(`${READMES.join(' and ')} have different quick start commands`)
+  throw new Error(`${READMES.join(' and ')} have different "${name}" commands`)
 }
 
-for (const [index, expected] of ALREADY_DONE.entries()) {
+const done = ALREADY_DONE[name] ?? []
+for (const [index, expected] of done.entries()) {
   if (english[index] !== expected) {
-    throw new Error(
-      `Quick start line ${index + 1} should be "${expected}", not "${english[index]}"`,
-    )
+    throw new Error(`${name}, line ${index + 1}, should be "${expected}", not "${english[index]}"`)
   }
 }
 
-process.stdout.write(`${english.slice(ALREADY_DONE.length).join('\n')}\n`)
+process.stdout.write(`${english.slice(done.length).join('\n')}\n`)

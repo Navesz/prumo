@@ -247,7 +247,7 @@ jobs:
 
       - name: Quick start, straight from the README
         run: |
-          node .github/scripts/quick-start.mjs > "$RUNNER_TEMP/quick-start.sh"
+          node .github/scripts/readme-commands.mjs quick-start > "$RUNNER_TEMP/quick-start.sh"
           bash -eux "$RUNNER_TEMP/quick-start.sh"
 
       - name: The page and its script load
@@ -347,10 +347,25 @@ jobs:
             curl -fsS "$PRUMO/api/auth/sign-in" -H 'content-type: application/json' --data @- |
             jq -e '.user.role == "owner"'
 
-      - name: The collector is in the image
+      - name: The command that fills the index, straight from the README
         run: |
-          # Without a database it stops before the first request, so this proves that it
-          # loads and never calls a provider. A test does not make live calls.
+          # The answers of the providers are the recorded ones: a test does not make live
+          # calls. The rest is what a person runs, down to the page asking for the prices.
+          tests=/app/apps/server/tests
+          docker compose cp apps/server/tests "prumo:$tests"
+          node .github/scripts/readme-commands.mjs fill |
+            sed "s|exec |exec -T -e NODE_OPTIONS=--import=$tests/answer-from-recordings.mjs |" \
+            > "$RUNNER_TEMP/fill.sh"
+          curl -fsS "$PRUMO/api/catalog" | jq -e '.entries == []'
+          bash -eux "$RUNNER_TEMP/fill.sh"
+          curl -fsS "$PRUMO/api/catalog" -o catalog.json
+          jq -c '.entries[] | select(.modelKey == "flux.2-klein-9b") | [.modelId, .costNanoUsd]' \
+            catalog.json | tee klein.txt
+          grep '"fal:fal-ai/flux-2/klein/9b","6000000"' klein.txt
+          grep '"deepinfra:black-forest-labs/FLUX-2-klein-9b","15000000"' klein.txt
+
+      - name: Without a database, the collector says so before it asks anybody
+        run: |
           status=0
           docker compose run --rm --no-deps -e DATABASE_URL= prumo \
             node scripts/coletar.mjs 2> refusal.txt || status=$?
@@ -407,6 +422,15 @@ jobs:
       - run: npm run site:picture
 
       - run: npm run site:check -- --photos photos
+
+      - name: The example in README.md
+        run: |
+          node .github/scripts/readme-commands.mjs data |
+            sed "s|https://navesz.github.io/prumo/|file://$PWD/dist/site/|" > example.sh
+          cat example.sh
+          bash -eo pipefail example.sh | tee example.txt
+          grep -P '^0.006\tfal\t' example.txt
+          grep -P '^0.015\tdeepinfra\t' example.txt
 
       - name: The example in packages/catalog/README.md
         run: |
