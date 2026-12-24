@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Bring your own API keys, generate across many image models at once, and see the cost before you spend.",
+  "description": "What each provider charges for one AI image, with the source and the date of every price.",
   "license": "Apache-2.0",
   "author": "Prumo contributors",
   "repository": {
@@ -40,6 +40,7 @@
     "site:data": "tsc -b apps/server && node scripts/build-catalog.mjs",
     "site:build": "tsc -b && node scripts/build-site.mjs",
     "site:picture": "node scripts/social-image.mjs",
+    "site:film": "node scripts/readme-film.mjs",
     "site:check": "node scripts/check-site.mjs",
     "coletar": "tsc -b apps/server && node --env-file-if-exists=.env scripts/coletar.mjs"
   },
