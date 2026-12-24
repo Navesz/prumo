@@ -211,3 +211,98 @@ jobs:
       - name: Working tree after the gate
         if: failure()
         run: git status --porcelain
+
+  compose-smoke:
+    # Follows the README the way a stranger would: the commands come out of the
+    # README itself, on a machine that has never seen this project. Every other job
+    # here tests the source tree; this one tests what a person actually starts.
+    #
+    # No `services:` block, on purpose. The Postgres under test is the one in
+    # docker-compose.yml, and it needs port 5432 for itself.
+    name: compose-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      PRUMO: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Without a .env, compose says what is missing and how to fix it
+        run: |
+          if docker compose config > /dev/null 2> refusal.txt; then
+            echo "compose accepted a missing PRUMO_KEK"; exit 1
+          fi
+          cat refusal.txt
+          grep PRUMO_KEK refusal.txt
+          grep create-env refusal.txt
+
+      - name: Quick start, straight from the README
+        run: |
+          node .github/scripts/quick-start.mjs > "$RUNNER_TEMP/quick-start.sh"
+          bash -eux "$RUNNER_TEMP/quick-start.sh"
+
+      - name: The page and its script load
+        run: |
+          curl -fsS "$PRUMO/saude/vivo"
+          curl -fsS "$PRUMO/" -o page.html
+          grep '<div id="root">' page.html
+          script=$(grep -o '/assets/[^"]*\.js' page.html | head -1)
+          curl -fsS "$PRUMO$script" -o /dev/null -w "$script %{http_code} %{size_download} bytes\n"
+
+      - name: The first account owns the instance, and registration closes
+        run: |
+          # Made here and thrown away with the job.
+          export SMOKE_PASSWORD=$(openssl rand -hex 16)
+          echo "SMOKE_PASSWORD=$SMOKE_PASSWORD" >> "$GITHUB_ENV"
+
+          register() {
+            jq -n --arg id "$(uuidgen)" --arg email "$1" --arg password "$SMOKE_PASSWORD" \
+              '{commandId: $id, email: $email, password: $password}' |
+              curl -sS "$PRUMO/api/auth/register" -c "$2" -H 'content-type: application/json' \
+                --data @- -o answer.json -w '%{http_code}'
+          }
+
+          test "$(register owner@prumo.test cookies.txt)" = 200
+          jq -e '.user.role == "owner"' answer.json
+
+          curl -fsS "$PRUMO/api/auth/me" -b cookies.txt | jq -e '.user.email == "owner@prumo.test"'
+
+          test "$(register second@prumo.test other.txt)" = 403
+          jq -e '.code == "REGISTRATION_CLOSED"' answer.json
+
+      - name: The account survives a restart
+        run: |
+          docker compose restart prumo
+          docker compose up -d --wait
+          curl -fsS "$PRUMO/api/auth/me" -b cookies.txt | jq -e '.user.email == "owner@prumo.test"'
+
+      - name: No secret in the build stage or in the logs
+        run: |
+          docker build --quiet --target build --tag prumo-build-stage .
+          docker run --rm prumo-build-stage sh -c 'test ! -e .env && test ! -e .git'
+
+          docker compose logs --no-color > logs.txt
+          for name in PRUMO_KEK PRUMO_PEPPER; do
+            value=$(grep "^$name=" .env | cut -d= -f2-)
+            test -n "$value"
+            if grep -qF "$value" logs.txt; then echo "$name is in the logs"; exit 1; fi
+          done
+          if grep -qF "$SMOKE_PASSWORD" logs.txt; then echo "the password is in the logs"; exit 1; fi
+
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+      - name: Tear down
+        if: always()
+        run: |
+          docker image ls prumo-prumo
+          docker compose down --volumes

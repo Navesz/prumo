@@ -29,8 +29,8 @@ At the time of writing, this repository contains a build plan, a database schema
 provider survey, the vendored tooling and the M1 skeleton: a typed contract, one
 migration, an account with a session, forced row level security, and a spending cap the
 database enforces. There is **no provider adapter and no generation** — nothing produces
-an image. `docker compose up -d`
-fails, because there is nothing to compose.
+an image. `docker compose up -d` does start: the price index, accounts, caps and the key
+vault run, and CI proves it on every pull request.
 
 Concretely, against the milestones in [PLANO.md](PLANO.md):
 
@@ -217,43 +217,44 @@ key — any endpoint coming from editable data is a credential exfiltration rout
 
 ## Quick start
 
-**None of this works today.** There is no `compose.yaml`, no Dockerfile and no migration in
-the tree. What follows is the M1 acceptance criterion written down in advance, so the shape
-is fixed before the code exists.
+Needs Docker with Compose v2, and any recent Node to write the `.env` file.
 
-Requirements: Docker Engine with Compose v2 (`docker compose`, not `docker-compose`). The
-compose file will bring up two services, `prumo` and `postgres:17-alpine`; Caddy is an
-optional profile. For working on the code without Docker: Node 24 LTS and PostgreSQL 17.
+<!-- quick-start: CI runs this block on every pull request, from the third line on -->
 
 ```bash
 git clone https://github.com/Navesz/prumo.git
 cd prumo
-cp .env.exemplo .env
-
-# generate the 32-byte KEK that wraps every stored credential
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
-# or: openssl rand -base64 32
-# paste the result into PRUMO_KEK in .env
-
-docker compose up -d
+node scripts/create-env.mjs      # writes .env with two new secrets
+docker compose up -d --wait
 ```
 
-Three commands to be up, plus the key generation. Migrations run at boot under an advisory
-lock, so two containers starting at once do not race. The boot **refuses to start and names
-the missing variable** rather than coming up half-configured. `PRUMO_PAPEL` selects the role
-of the process — `api`, `worker` or `tudo` — and the default single-container deployment is
-`tudo`: one binary serving HTTP, the worker and SSE.
+Open <http://localhost:3000>. Migrations run at boot, and the first account you create
+owns the instance: with `PRUMO_MODO=pessoal`, the default, registration closes after it.
+
+The price index starts empty. Fill it from the public price pages, no key needed:
+
+```bash
+docker compose exec prumo node scripts/coletar.mjs
+```
+
+No Node on the machine? Copy `.env.example` to `.env` and fill `PRUMO_KEK` and
+`PRUMO_PEPPER` with the output of `openssl rand -base64 32`, one run for each.
 
 Two warnings about `PRUMO_KEK`:
 
 - **Losing it is irreversible.** Every stored credential becomes undecryptable ciphertext
-  and every user has to paste their keys again. Keep an offline copy.
+  and every user has to paste their keys again. Keep an offline copy. `create-env.mjs`
+  never replaces one that is already in `.env`.
 - **Keep that copy somewhere other than the database backup.** The single most likely way
   to nullify this entire vault is a backup archive containing both the encrypted rows and
-  the key that opens them.
+  the key that opens them. `npm run backup` writes the database only.
 
-`PRUMO_MODO=pessoal` closes registration, which is the right setting for an instance with
-one user.
+**From another machine.** The price index opens on any address. Signing in needs HTTPS
+everywhere except localhost, so put a proxy with a certificate in front and set
+`PRUMO_URL_PUBLICA` and `PRUMO_TRUSTED_PROXIES`; [.env.example](.env.example) says what goes
+in each.
+
+**To work on the code**, see [CONTRIBUTING.md](CONTRIBUTING.md#run-it).
 
 ## How it compares
 
