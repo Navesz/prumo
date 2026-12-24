@@ -147,6 +147,9 @@ export function PriceIndex({
           <p>
             {filtered ? (
               m.filters.noneHint
+            ) : data.files ? (
+              // On the public site nobody can run anything about it.
+              m.states.readingStopped
             ) : (
               <Rich text={m.states.emptyHint} parts={{ command: <code>npm run coletar</code> }} />
             )}

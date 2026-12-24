@@ -28,11 +28,11 @@ const throughTheFile = (catalog: Catalog): Catalog =>
 /** The recorded answers, with some of them replaced. */
 const except =
   (match: (url: string) => boolean, answer: (url: string) => Response): Fetch =>
-  async (input, init) =>
-    match(String(input)) ? answer(String(input)) : recorded(input, init)
+  async (input) =>
+    match(String(input)) ? answer(String(input)) : recorded(input)
 
 const down = () => new Response('busy', { status: 503 })
-const isDeepInfra = (url: string) => url.includes('deepinfra.com')
+const isDeepInfra = (url: string) => /(?:^|\.)deepinfra\.com$/.test(new URL(url).hostname)
 
 const find = (catalog: Catalog, id: string) => catalog.models.find((m) => modelId(m) === id)
 const of = (catalog: Catalog, provider: string) =>
@@ -110,8 +110,8 @@ describe('a provider that fails', () => {
 
   it('that rewrote its pages is refused, and loses no price', async () => {
     const first = throughTheFile((await read(null, recorded, DAY_1)).catalog)
-    const reworded: Fetch = async (input, init) => {
-      const answer = await recorded(input, init)
+    const reworded: Fetch = async (input) => {
+      const answer = await recorded(input)
       if (!String(input).startsWith('https://fal.ai/api/')) return answer
       const body = (await answer.json()) as { items: object[] }
       const items = body.items.map((item) => ({ ...item, pricingInfoOverride: 'Ask us.' }))
@@ -128,8 +128,8 @@ describe('a provider that fails', () => {
 describe('a price that changes', () => {
   /** DeepInfra's list, with one field of one model replaced. */
   const list = (edit: (models: Array<Record<string, unknown>>) => Array<Record<string, unknown>>) =>
-    (async (input, init) => {
-      const answer = await recorded(input, init)
+    (async (input) => {
+      const answer = await recorded(input)
       if (!String(input).endsWith('/models/list')) return answer
       return new Response(JSON.stringify(edit((await answer.json()) as never)))
     }) satisfies Fetch

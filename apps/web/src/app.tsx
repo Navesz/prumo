@@ -252,7 +252,7 @@ function SignedOut({ registrationOpen }: { registrationOpen: boolean }) {
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground">{m.app.password}</span>
+          <span className="text-xs text-muted-foreground">{m.app.passwordLabel}</span>
           <input
             type="password"
             autoComplete={mode === 'register' ? 'new-password' : 'current-password'}

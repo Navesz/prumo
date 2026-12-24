@@ -125,7 +125,7 @@ const PATTERNS: ReadonlyArray<readonly [RegExp, (...values: string[]) => string]
 ]
 
 /** $0.0092 is US$ 0,0092 in Portuguese. */
-const br = (usd: string): string => usd.replace('$', 'US$\u00a0').replace('.', ',')
+const br = (usd: string): string => usd.replaceAll('$', 'US$$\u00a0').replaceAll('.', ',')
 
 export function translate(
   english: string,

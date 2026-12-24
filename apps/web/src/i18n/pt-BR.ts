@@ -53,7 +53,7 @@ export const ptBR: Messages = {
     provider: 'Provedor',
     allProviders: 'Todos os provedores',
     unpriced: (n, one) =>
-      one ? 'Outro 1 não tem preço por imagem.' : `Outros ${n} não têm preço por imagem.`,
+      one ? 'Mais 1 não tem preço para o ranking.' : `Mais ${n} não têm preço para o ranking.`,
     show: 'Mostrar',
     hide: 'Esconder',
     clear: 'Limpar',
@@ -197,6 +197,7 @@ export const ptBR: Messages = {
     retry: 'Tentar de novo',
     empty: 'O índice está vazio.',
     emptyHint: 'Rode {command} para ler os preços.',
+    readingStopped: 'A leitura diária parou. Os preços antigos estão abaixo, com as datas.',
     allStale: 'Nenhum preço tem menos de 30 dias.',
   },
 
@@ -222,7 +223,7 @@ export const ptBR: Messages = {
     register: 'Criar conta',
     signIn: 'Entrar',
     email: 'E-mail',
-    password: 'Senha',
+    passwordLabel: 'Senha',
     passwordHint: 'Mínimo de 12 caracteres.',
     sending: 'Enviando…',
     failed: 'Algo falhou. Tente de novo.',

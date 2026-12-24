@@ -1,167 +1,17 @@
 #!/usr/bin/env node
-// Opens the built site the way GitHub Pages serves it, and uses it.
+// Opens the built site in a browser and uses it.
 //
 //   node scripts/check-site.mjs                  after scripts/build-site.mjs
 //   node scripts/check-site.mjs --photos <dir>   and keeps a picture of each page
-//
-// The files are served under /prumo/ and nowhere else, so an address that forgets where
-// the site lives is a 404 here too. The browser is the Chrome of the machine, without a
-// window: it is on the CI runners, and CHROME says where it is anywhere else.
-import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
-import { extname, join, normalize } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { openSite, site } from './lib/site-in-a-browser.mjs'
 
 const { values: options } = parseArgs({ options: { photos: { type: 'string' } } })
-const site = fileURLToPath(new URL('../dist/site', import.meta.url))
 if (options.photos) mkdirSync(options.photos, { recursive: true })
 
-// --- the server ------------------------------------------------------------------------
-
-const TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.woff2': 'font/woff2',
-}
-
-const server = createServer((request, response) => {
-  const { pathname } = new URL(request.url ?? '/', 'http://localhost')
-  const missing = () => {
-    response.writeHead(404, { 'content-type': TYPES['.html'] })
-    response.end(pathname.startsWith('/prumo/') ? readFileSync(join(site, '404.html')) : '')
-  }
-  if (!pathname.startsWith('/prumo/')) return missing()
-  try {
-    let file = join(site, normalize(decodeURIComponent(pathname.slice('/prumo/'.length))))
-    if (statSync(file).isDirectory()) file = join(file, 'index.html')
-    const body = readFileSync(file)
-    response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'text/plain' })
-    response.end(body)
-  } catch {
-    missing()
-  }
-})
-await new Promise((ready) => server.listen(0, '127.0.0.1', ready))
-const home = `http://127.0.0.1:${server.address().port}/prumo/`
-
-// --- the browser ------------------------------------------------------------------------
-
-const chrome = spawn(
-  process.env.CHROME ?? 'google-chrome',
-  [
-    '--headless=new',
-    '--remote-debugging-port=0',
-    '--no-first-run',
-    '--no-sandbox',
-    `--user-data-dir=${mkdtempSync(join(tmpdir(), 'prumo-site-'))}`,
-    'about:blank',
-  ],
-  { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true },
-)
-const stop = (code) => {
-  chrome.kill()
-  server.close()
-  process.exit(code)
-}
-setTimeout(() => {
-  process.stderr.write('Gave up after two minutes.\n')
-  stop(1)
-}, 120_000).unref()
-
-const address = await new Promise((found, failed) => {
-  let log = ''
-  chrome.on('error', failed)
-  chrome.stderr.on('data', (chunk) => {
-    log += chunk
-    const url = /ws:\/\/\S+/.exec(log)?.[0]
-    if (url) found(url)
-  })
-})
-const socket = new WebSocket(address)
-await new Promise((open) => socket.addEventListener('open', open, { once: true }))
-
-let calls = 0
-const waiting = new Map()
-let complaints = []
-socket.addEventListener('message', ({ data }) => {
-  const { id, method, params, result, error } = JSON.parse(data)
-  if (id !== undefined) {
-    const { done, failed } = waiting.get(id)
-    return error ? failed(new Error(error.message)) : done(result)
-  }
-  if (method === 'Runtime.exceptionThrown') {
-    const { exception, text } = params.exceptionDetails
-    complaints.push(exception?.description ?? text)
-  }
-  if (method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(params.type)) {
-    complaints.push(params.args.map((a) => a.value ?? a.description).join(' '))
-  }
-  if (method === 'Log.entryAdded' && params.entry.level === 'error') {
-    complaints.push(`${params.entry.text} ${params.entry.url ?? ''}`)
-  }
-})
-const call = (method, params = {}, sessionId = undefined) =>
-  new Promise((done, failed) => {
-    waiting.set(++calls, { done, failed })
-    socket.send(JSON.stringify({ id: calls, method, params, sessionId }))
-  })
-
-const { targetId } = await call('Target.createTarget', { url: 'about:blank' })
-const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true })
-const tab = (method, params) => call(method, params, sessionId)
-for (const domain of ['Runtime', 'Log', 'Page', 'Network']) await tab(`${domain}.enable`)
-
-/** Runs in the page. What it returns comes back as JSON. */
-async function run(script) {
-  const { result, exceptionDetails } = await tab('Runtime.evaluate', {
-    expression: `(async () => { ${script} })()`,
-    awaitPromise: true,
-    returnByValue: true,
-  })
-  if (exceptionDetails) throw new Error(exceptionDetails.exception?.description)
-  return result.value
-}
-
-async function until(what, script) {
-  for (let i = 0; i < 100; i += 1) {
-    if (await run(`return Boolean(${script})`)) return
-    await new Promise((next) => setTimeout(next, 50))
-  }
-  throw new Error(`waited five seconds for ${what}`)
-}
-
-const press = async (key, code = key, keyCode = 0, text = undefined) => {
-  const event = { key, code, windowsVirtualKeyCode: keyCode, text }
-  await tab('Input.dispatchKeyEvent', { type: 'keyDown', ...event })
-  await tab('Input.dispatchKeyEvent', { type: 'keyUp', ...event })
-}
-
-/** Loads an address cold, and waits for the controls to work. */
-async function open(path, { width = 1440, height = 900 } = {}) {
-  complaints = []
-  await tab('Emulation.setDeviceMetricsOverride', {
-    width,
-    height,
-    deviceScaleFactor: 1,
-    mobile: width < 700,
-  })
-  await tab('Page.navigate', { url: `${home}${path}` })
-  await until(
-    'the page to come alive',
-    `document.readyState === 'complete' && location.href.startsWith(${JSON.stringify(home)}) &&
-     document.fonts.status === 'loaded' &&
-     Object.keys(document.querySelector('.page') ?? {}).some((k) => k.startsWith('__react'))`,
-  )
-}
-
-// --- the checks ------------------------------------------------------------------------
+const { tab, run, until, press, open, photo, complaints, stop } = await openSite()
 
 let failures = 0
 function check(what, passed, seen = '') {
@@ -177,10 +27,8 @@ const table = () =>
     gap: row.querySelector('.cell-gap').textContent,
   }))`)
 
-const photo = async (name) => {
-  if (!options.photos) return
-  const { data } = await tab('Page.captureScreenshot', { format: 'png' })
-  writeFileSync(join(options.photos, `${name}.png`), Buffer.from(data, 'base64'))
+const keep = async (name) => {
+  if (options.photos) writeFileSync(join(options.photos, `${name}.png`), await photo())
 }
 
 try {
@@ -209,11 +57,13 @@ try {
         check(`${name}: nothing sticks out`, seen.overflow <= 0, `${seen.overflow} px`)
         check(`${name}: a price on the first screen`, seen.prices > 0, 'none')
         check(`${name}: says its language`, seen.lang.startsWith(lang), seen.lang)
-        await photo(`${path === '' ? 'table' : 'model'}-${width}-${lang}`)
+        await keep(`${path === '' ? 'table' : 'model'}-${width}-${lang}`)
       }
     }
   }
   await run(`localStorage.clear()`)
+  const picture = readFileSync(join(site, 'social.png'))
+  check('there is a picture for a link', picture.readUInt32BE(16) === 1200, 'another width')
 
   process.stdout.write('the size, from the control and from the address\n')
   await open('?lang=en')
@@ -243,7 +93,7 @@ try {
   process.stdout.write('with the keyboard\n')
   await open('')
   await run(`document.querySelector('input[name=size]:checked').focus()`)
-  await press('ArrowRight', 'ArrowRight', 39)
+  await press('ArrowRight', 39)
   await until('the next size', `location.search.includes('size=1536x1536')`)
   check('an arrow key moves to the next size', true)
 
@@ -251,7 +101,7 @@ try {
   // Out of the search field, over the two menus and the headers, into the first row.
   let steps = 0
   while (steps < 15 && !(await run(`return document.activeElement.matches('.model-name')`))) {
-    await press('Tab', 'Tab', 9)
+    await press('Tab', 9)
     steps += 1
   }
   check('Tab reaches the first model', steps < 15, `${steps} presses`)
@@ -260,7 +110,7 @@ try {
     await run(`return getComputedStyle(document.activeElement).outlineStyle !== 'none'`),
     'no outline',
   )
-  await press('Enter', 'Enter', 13, '\r')
+  await press('Enter', 13, '\r')
   await until('the row to open', `document.querySelector('.detail')`)
   const detail = await run(`return {
     expanded: document.activeElement.getAttribute('aria-expanded'),

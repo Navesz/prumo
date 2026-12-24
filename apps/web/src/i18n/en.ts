@@ -54,7 +54,7 @@ export const en = {
     provider: 'Provider',
     allProviders: 'All providers',
     unpriced: (n: string, one: boolean) =>
-      one ? '1 more has no price per image.' : `${n} more have no price per image.`,
+      one ? '1 more has no price to rank.' : `${n} more have no price to rank.`,
     show: 'Show them',
     hide: 'Hide them',
     clear: 'Clear',
@@ -196,6 +196,7 @@ export const en = {
     retry: 'Try again',
     empty: 'The index is empty.',
     emptyHint: 'Run {command} to read the prices.',
+    readingStopped: 'The daily reading has stopped. The old prices are below, with their dates.',
     allStale: 'No price is less than 30 days old.',
   },
 
@@ -223,7 +224,7 @@ export const en = {
     register: 'Create an account',
     signIn: 'Sign in',
     email: 'E-mail',
-    password: 'Password',
+    passwordLabel: 'Password',
     passwordHint: 'At least 12 characters.',
     sending: 'Sending…',
     failed: 'Something failed. Try again.',

@@ -861,7 +861,7 @@
     color: var(--quiet);
   }
   .history-steps {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
   .history-steps span + span::before {
     content: ' → ';

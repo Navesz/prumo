@@ -404,6 +404,8 @@ jobs:
 
       - run: npm run site:build
 
+      - run: npm run site:picture
+
       - run: npm run site:check -- --photos photos
 
       - uses: actions/upload-artifact@v7

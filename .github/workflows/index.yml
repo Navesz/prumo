@@ -23,6 +23,7 @@ on:
       - 'packages/catalog/**'
       - 'scripts/build-*.mjs'
       - 'scripts/data-branch.sh'
+      - 'scripts/social-image.mjs'
       - '.github/workflows/index.yml'
 
 concurrency:
@@ -75,6 +76,9 @@ jobs:
           node scripts/build-site.mjs --data data
           generated=$(jq --exit-status --raw-output .generatedAt dist/site/catalog.json)
           echo "generated=$generated" >> "$GITHUB_OUTPUT"
+
+      - name: Take the picture that goes with a link
+        run: node scripts/social-image.mjs
 
       - name: Open it and use it
         run: node scripts/check-site.mjs
