@@ -238,10 +238,11 @@ jobs:
       - name: Without a .env, compose says what is missing and how to fix it
         run: |
           if docker compose config > /dev/null 2> refusal.txt; then
-            echo "compose accepted a missing PRUMO_KEK"; exit 1
+            echo "compose accepted a missing secret"; exit 1
           fi
           cat refusal.txt
-          grep PRUMO_KEK refusal.txt
+          # Two are missing, and compose names whichever it reaches first.
+          grep -E 'PRUMO_(KEK|PEPPER)' refusal.txt
           grep create-env refusal.txt
 
       - name: Quick start, straight from the README
