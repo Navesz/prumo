@@ -28,10 +28,17 @@ exists() {
   esac
 }
 
+# Byte for byte: git on Windows would change the end of every line on the way out, and the
+# history would not be the one that was stored.
+fetch() {
+  git clone --quiet --depth 1 --single-branch --branch "$branch" \
+    --config core.autocrlf=false "$remote" "$dir"
+}
+
 case $action in
   open)
     if exists; then
-      git clone --quiet --depth 1 --single-branch --branch "$branch" "$remote" "$dir"
+      fetch
       echo "$branch: $(git -C "$dir" log -1 --format='%h %s')"
     else
       mkdir -p "$dir"
@@ -42,9 +49,10 @@ case $action in
   store)
     new=$4
     if exists; then
-      git clone --quiet --depth 1 --single-branch --branch "$branch" "$remote" "$dir"
+      fetch
     else
       git init --quiet --initial-branch "$branch" "$dir"
+      git -C "$dir" config core.autocrlf false
       git -C "$dir" remote add origin "$remote"
       cat > "$dir/README.md" << 'TEXT'
 # catalog-data
