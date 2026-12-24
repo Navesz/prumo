@@ -37,6 +37,8 @@ export interface ModelIdentity {
   readonly matchedBy: 'known-family' | 'unresolved'
   /** How many steps this model is made to run in, when that was read somewhere. */
   readonly usualSteps?: number
+  /** The longest side the maker's own API accepts, in pixels, when that was read somewhere. */
+  readonly maxSide?: number
 }
 
 interface KnownModel {
@@ -50,6 +52,8 @@ interface KnownModel {
    */
   readonly endpoints?: readonly string[]
   readonly usualSteps?: number
+  /** Only for a model that every provider passes on from its maker. */
+  readonly maxSide?: number
 }
 
 interface Family {
@@ -79,7 +83,16 @@ const FAMILIES: readonly Family[] = [
       { key: 'flux.1-dev', label: 'FLUX.1 [dev]', names: ['FLUX.1 dev'] },
       { key: 'flux.1-krea-dev', label: 'FLUX.1 Krea [dev]', names: ['FLUX.1 Krea dev'] },
       { key: 'flux.1-pro', label: 'FLUX.1 [pro]', names: ['FLUX.1 pro'] },
-      { key: 'flux.1.1-pro', label: 'FLUX1.1 [pro]', names: ['FLUX1.1 pro'] },
+      {
+        key: 'flux.1.1-pro',
+        label: 'FLUX1.1 [pro]',
+        names: ['FLUX1.1 pro'],
+        // The weights are not public, so fal and DeepInfra pass the request on to Black
+        // Forest Labs, whose API takes 256 to 1440 on each side. Without this, 2048x2048
+        // was "4x the price" at fal, for a picture nobody can buy. Read on 2026-12-24,
+        // /v1/flux-pro-1.1 in https://api.bfl.ai/openapi.json
+        maxSide: 1440,
+      },
       {
         key: 'flux.1.1-pro-ultra',
         label: 'FLUX1.1 [pro] ultra',
@@ -367,6 +380,7 @@ export function identifyModel(rawName: string, endpointId?: string): ModelIdenti
         maker: family.maker,
         matchedBy: 'known-family',
         ...(model.usualSteps === undefined ? {} : { usualSteps: model.usualSteps }),
+        ...(model.maxSide === undefined ? {} : { maxSide: model.maxSide }),
       }
     }
   }

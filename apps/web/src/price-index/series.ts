@@ -1,10 +1,4 @@
-import {
-  costPerImage,
-  identifyModel,
-  type Offer,
-  type PriceChange,
-  type Target,
-} from '@prumo/catalog'
+import { costOf, type Offer, type PriceChange, type Target } from '@prumo/catalog'
 
 /**
  * The past of one route, at the size somebody is looking at now.
@@ -20,11 +14,10 @@ export interface Point {
 }
 
 export function seriesOf(offer: Offer, changes: readonly PriceChange[], target: Target): Point[] {
-  const { usualSteps } = identifyModel(offer.name, offer.endpoint)
   const points = [...changes]
     .sort((a, b) => a.at.getTime() - b.at.getTime())
     .map(({ at, price }): Point => {
-      const cost = price && costPerImage(price, target, usualSteps)
+      const cost = price && costOf(price, offer.identity, target)
       return { at, nano: cost?.comparable ? cost.nano : null }
     })
   // A change of wording with the same cost at this size is not a step in the line.

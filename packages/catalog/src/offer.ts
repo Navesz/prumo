@@ -45,6 +45,22 @@ export interface Offer extends CatalogModel {
   readonly fresh: boolean
 }
 
+/** What one image costs, or why it does not, for a model that is known by name. */
+export function costOf(
+  price: PriceRecord,
+  { usualSteps, maxSide }: ModelIdentity,
+  target: Target,
+): Comparable {
+  if (maxSide !== undefined && Math.max(target.width, target.height) > maxSide) {
+    return {
+      comparable: false,
+      code: 'size_not_offered',
+      reason: `the maker of this model takes up to ${maxSide} pixels on each side`,
+    }
+  }
+  return costPerImage(price, target, usualSteps)
+}
+
 export const modelId = (model: Pick<CatalogModel, 'provider' | 'endpoint'>): string =>
   `${model.provider}:${model.endpoint}`
 
@@ -64,7 +80,7 @@ export function evaluate(model: CatalogModel, target: Target, now: Date): Offer 
     ...model,
     identity,
     cost: price
-      ? costPerImage(price, target, identity.usualSteps)
+      ? costOf(price, identity, target)
       : {
           comparable: false,
           code: unpriced?.reason ?? 'not_verified',

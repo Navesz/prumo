@@ -62,6 +62,7 @@ are the commands of the `site-smoke` job in CI:
 ```bash
 npm run site:data -- --recorded          # writes data/ from the recorded answers of the tests
 npm run site:build                       # writes dist/site
+npm run site:picture                     # photographs it for the links that point to it
 npm run site:check                       # opens it under /prumo/ in a Chrome with no window
 ```
 

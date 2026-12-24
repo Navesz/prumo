@@ -18,6 +18,7 @@ function cruise() {
     [
       'node_modules/dependency-cruiser/bin/dependency-cruiser.mjs',
       'apps/web/src',
+      'apps/server/src/domain',
       'packages',
       '--config',
       '.dependency-cruiser.cjs',
@@ -62,6 +63,13 @@ describe('the boundaries hold', () => {
       'apps/web/src/price-index/_planted.ts',
       "import type { IndexEntry } from '@prumo/contract'\nexport type Planted = IndexEntry\n",
       'site-has-no-server',
+    ],
+    [
+      // This one went through until the built packages were part of the graph.
+      'the domain of the server on the contract',
+      'apps/server/src/domain/_planted.ts',
+      "import { version } from '@prumo/contract'\nexport const planted = version\n",
+      'domain-imports-nothing-else',
     ],
   ])('stops %s', (_name, file, source, rule) => {
     plant(file, source)

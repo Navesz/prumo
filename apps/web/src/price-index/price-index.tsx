@@ -14,7 +14,7 @@ import {
 } from './conditions.js'
 import { usePages, type PriceData } from './data.js'
 import { filterGroups, groupOffers, isGap, jobOf, sortGroups, type Group } from './groups.js'
-import { count, money, times } from './money.js'
+import { count, day, money, times } from './money.js'
 import { decimalsFor, PriceTable, SortMenu } from './price-table.js'
 import { createScale } from './scale.js'
 import { usePageState } from './use-page-state.js'
@@ -66,7 +66,7 @@ export function PriceIndex({
     <>
       <header className="question">
         <h1>{m.title(count(images, locale), size, images === 1)}</h1>
-        <Answer groups={groups} state={state} providers={data.providers.length} />
+        <Answer groups={groups} state={state} providers={data.providers} />
       </header>
 
       <ConditionsBar conditions={state} onChange={change} />
@@ -188,7 +188,7 @@ function Answer({
 }: {
   groups: readonly Group[]
   state: PageState
-  providers: number
+  providers: PriceData['providers']
 }) {
   const { m, locale } = useI18n()
   const pages = usePages()
@@ -199,12 +199,16 @@ function Answer({
   const dearest = widest?.compared.at(-1)
   if (!widest || !best || !dearest) {
     return groups.some((group) => group.best) ? (
-      <p className="answer answer-quiet">{m.answerNone(providers)}</p>
+      <p className="answer answer-quiet">{m.answerNone(providers.length)}</p>
     ) : null
   }
 
   const images = BigInt(state.images)
   const decimals = decimalsFor(compared, state.images)
+  const last = providers.reduce<Date | null>(
+    (newest, { readAt }) => (readAt && (!newest || readAt > newest) ? readAt : newest),
+    null,
+  )
   return (
     <p className="answer">
       {isGap(widest) ? (
@@ -229,7 +233,12 @@ function Answer({
       ) : (
         m.answerSame
       )}{' '}
-      <span className="answer-quiet">{m.coverage(compared.length, providers)}</span>
+      <span className="answer-quiet">
+        {m.coverage(compared.length, providers.length)}
+        {/* On a phone the top line has no room for the date, and a price without one is
+            folklore. */}
+        {last !== null && <span className="answer-date"> {m.site.readOn(day(last, locale))}.</span>}
+      </span>
     </p>
   )
 }

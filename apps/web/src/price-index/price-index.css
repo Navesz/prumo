@@ -209,6 +209,9 @@
   .answer.answer-quiet {
     color: var(--quiet);
   }
+  .answer-date {
+    display: none;
+  }
   .maker {
     margin-inline-start: 0.75rem;
     font-size: 1rem;
@@ -958,6 +961,9 @@
     .answer {
       margin-block-start: 0.5rem;
       font-size: 0.9375rem;
+    }
+    .answer-date {
+      display: inline;
     }
     .maker {
       display: block;

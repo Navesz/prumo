@@ -35,7 +35,7 @@ passes, and it gets its own section here.
 ### Changed
 
 - `GET /api/catalog` sends the price as stated in `price`, next to the cost, and with it `endpoint`, `license`, `priceSince` and `retiresAt`. The contract is 0.4.0.
-- The price index is one table on one logarithmic ruler, with the lowest and the highest price of each model on it. Generating, editing and tools are three lists and never one ranking.
+- The price index is one table on one logarithmic ruler, with the lowest and the highest price of each model on it. Generating, editing and tools are three lists and never one ranking. Two prices that differ by less than 5% used to be called the same; now both are shown, with `1.04×` beside them.
 - The arithmetic of a price moved from the server to `packages/catalog`.
 - The price index runs each model at its own step count instead of 25 for all, and `steps` in `GET /api/catalog` is optional. The contract is 0.3.0.
 - Image tools such as film grain and background removal are behind a filter, apart from the models that make a picture.
@@ -52,6 +52,7 @@ passes, and it gets its own section here.
 ### Fixed
 
 - The boundary rules see an import of a package of this repository. Its built folder was excluded, so `domain/` could import the contract and the check passed.
+- FLUX1.1 [pro] has no price above 1440 pixels on a side, which is the most its maker takes. At 2048×2048 the arithmetic gave a gap of four times between two pictures that cannot be bought.
 - Prices at DeepInfra follow what its own pages say. FLUX.1 [schnell] was shown at the price of one step and FLUX.2 [pro] at half price; 17 withdrawn models were still listed, one of them as the cheapest of all.
 - A surcharge at fal is no longer taken for the price. Nano Banana 2 showed $0.015, which is what a web search adds, and costs $0.08.
 - The 344 fal models shown as "this provider does not publish a price" are read from the page where fal publishes it.
