@@ -54,6 +54,25 @@ The boot refuses to start when a required variable is missing and names the vari
 
 `PRUMO_PAPEL=api|worker|tudo` selects what the single Node binary runs. `tudo` is the development default.
 
+### The price page
+
+The public index has no server and no database, so working on it needs only Node. These
+are the commands of the `site-smoke` job in CI:
+
+```bash
+npm run site:data -- --recorded          # writes data/ from the recorded answers of the tests
+npm run site:build                       # writes dist/site
+npm run site:check                       # opens it under /prumo/ in a Chrome with no window
+```
+
+Without `--recorded`, the first one reads the real pages of three providers, which takes
+about a minute. `CHROME` holds the path of the browser where it is not called
+`google-chrome`. `npm run dev:web` shows the same page while you edit it, with the API of
+`npm run dev` behind it.
+
+Every sentence on the screen is in `apps/web/src/i18n`, in English and in Portuguese. A
+test fails on one written in a component.
+
 ## The gate
 
 `npm run verificar` runs the declared steps in increasing order of cost and stops at the first group that fails. **Fix the first failing step**, not the noisiest one — fixing it usually clears everything below it.

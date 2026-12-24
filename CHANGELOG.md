@@ -24,10 +24,19 @@ passes, and it gets its own section here.
 - Each cost says what it assumes: how many steps, which mode, and whether the picture an edit starts from is included. Each model without one says why, with one of six reasons ([ADR 0015](adr/0015-a-price-is-read-whole-or-not-at-all.md)).
 - `npm run coletar` refuses a reading that lost more than 30% of a provider's prices, exits with 1 when a provider could not be read, and retires models that are gone.
 - Two CI jobs that follow the documentation. `compose-smoke` runs the README quick start, creates an account, restarts, stops the database and restores a backup. `dev-smoke` runs the development commands.
+- The price index as a public page, <https://navesz.github.io/prumo/>, read once a day by a workflow ([ADR 0017](adr/0017-the-index-is-public-before-the-studio.md)). It is a static site: no server, no account, and the numbers are in the files, so it can be read without its script.
+- The prices as open data, under CC BY 4.0: `catalog.json` with the formula, source, date and method of each one, and `history.json` with every change. The format is in [packages/catalog/README.md](packages/catalog/README.md).
+- Size, steps and number of images are chosen on the page, and the address keeps them. The costs are worked out in the browser with the code the server uses.
+- A page per model: each provider with its formula, the same prices at five sizes, and the history.
+- The interface in English, next to Portuguese ([ADR 0016](adr/0016-english-first-and-portuguese.md)).
+- The day a provider stops serving a route is shown next to its price. DeepInfra has announced it for four of the fifteen models sold by two providers.
 - Licensing and provenance: Apache-2.0 for the code (`LICENSE`), CC BY 4.0 for the price catalogue (`LICENSE-DATA`), the dependency and service boundaries in `THIRD_PARTY.md` — which records `axios` as prohibited, the thirteen providers as the user's own contracts, and the correction channel for a wrong price — and `CITATION.cff`.
 
 ### Changed
 
+- `GET /api/catalog` sends the price as stated in `price`, next to the cost, and with it `endpoint`, `license`, `priceSince` and `retiresAt`. The contract is 0.4.0.
+- The price index is one table on one logarithmic ruler, with the lowest and the highest price of each model on it. Generating, editing and tools are three lists and never one ranking.
+- The arithmetic of a price moved from the server to `packages/catalog`.
 - The price index runs each model at its own step count instead of 25 for all, and `steps` in `GET /api/catalog` is optional. The contract is 0.3.0.
 - Image tools such as film grain and background removal are behind a filter, apart from the models that make a picture.
 - Upgrading closes the fal and DeepInfra prices already stored, because the old readings cannot be told apart from the good ones. Run `npm run coletar` afterwards.
@@ -42,6 +51,7 @@ passes, and it gets its own section here.
 
 ### Fixed
 
+- The boundary rules see an import of a package of this repository. Its built folder was excluded, so `domain/` could import the contract and the check passed.
 - Prices at DeepInfra follow what its own pages say. FLUX.1 [schnell] was shown at the price of one step and FLUX.2 [pro] at half price; 17 withdrawn models were still listed, one of them as the cheapest of all.
 - A surcharge at fal is no longer taken for the price. Nano Banana 2 showed $0.015, which is what a web search adds, and costs $0.08.
 - The 344 fal models shown as "this provider does not publish a price" are read from the page where fal publishes it.

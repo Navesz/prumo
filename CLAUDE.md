@@ -31,12 +31,12 @@ foi configurado no nível do aplicativo, não deste repositório.
 
 Divergências já decididas. Não são descuido, não "corrija" para o padrão da casa:
 
-| Aqui                                 | Lá                                | Onde está escrito       |
-| ------------------------------------ | --------------------------------- | ----------------------- |
-| PostgreSQL 17                        | SQL Server (Herz)                 | `PLANO.md` §4           |
-| Dinheiro em nano-USD                 | centavo inteiro (padrão da casa)  | `PLANO.md` §5, vira ADR |
-| Interface em pt-BR, código em inglês | invariante 23 do Alicerce         | `PLANO.md` §9, vira ADR |
-| Lease de tarefa de 30 s a 120 s      | "nenhum job passa de 60 s" (Herz) | `PLANO.md` §5           |
+| Aqui                                          | Lá                                | Onde está escrito       |
+| --------------------------------------------- | --------------------------------- | ----------------------- |
+| PostgreSQL 17                                 | SQL Server (Herz)                 | `PLANO.md` §4           |
+| Dinheiro em nano-USD                          | centavo inteiro (padrão da casa)  | `PLANO.md` §5, vira ADR |
+| Interface em inglês e pt-BR, código em inglês | invariante 23 do Alicerce         | `adr/0016`              |
+| Lease de tarefa de 30 s a 120 s               | "nenhum job passa de 60 s" (Herz) | `PLANO.md` §5           |
 
 A última revoga por escrito uma regra do Herz: geração de imagem passa de 60 s
 rotineiramente, e com lease de 60 s um segundo consumidor assume um job em voo e

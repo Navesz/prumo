@@ -408,6 +408,14 @@ jobs:
 
       - run: npm run site:check -- --photos photos
 
+      - name: The example in packages/catalog/README.md
+        run: |
+          sed -n '/^```bash$/,/^```$/p' packages/catalog/README.md | sed '1d;$d' |
+            sed "s|https://navesz.github.io/prumo/|file://$PWD/dist/site/|" > example.sh
+          cat example.sh
+          bash -eo pipefail example.sh | tee example.txt
+          grep deepinfra example.txt
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
