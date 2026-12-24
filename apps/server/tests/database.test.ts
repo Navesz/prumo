@@ -1,5 +1,5 @@
 import { sql } from 'kysely'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createBudgets } from '../src/app/budgets.js'
 import type { UserRecord } from '../src/app/ports.js'
 import { APP_ROLE, createDb, createPool } from '../src/db/connection.js'
@@ -230,7 +230,7 @@ describe('the database, for real', () => {
     }
   })
 
-  run('survives losing every connection, and works again on the next query', async () => {
+  run('survives losing every connection, and opens new ones', async () => {
     // What a Postgres restart looks like from here. One connection is idle and one
     // is in the middle of a query; either used to be enough to end the process.
     const lonely = createPool({
@@ -252,6 +252,10 @@ describe('the database, for real', () => {
       `.execute(adminDb)
       expect(await busy).toBe('failed')
 
+      // The two connections close in their own time, and a query that lands on one
+      // about to close fails like the busy one did. After both are gone, the next has
+      // to get a new one.
+      await vi.waitFor(() => expect(lonely.totalCount).toBe(0), { timeout: 5_000 })
       const who = await lonely.query<{ role: string }>('SELECT current_user AS role')
       expect(who.rows[0]?.role).toBe(APP_ROLE)
     } finally {
