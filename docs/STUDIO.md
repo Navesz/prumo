@@ -2,8 +2,8 @@
 
 **It is not built.** Nothing in Prumo generates an image. This page is the design of the part
 that will: you write one prompt, choose several models, see what each one will cost, and Prumo
-sends it to all of them with your own provider keys. There is no margin in between, because the
-money goes from your account at the provider to the provider.
+sends it to all of them with your own provider keys. There is no margin in between: you pay each
+provider, and Prumo is not in the bill.
 
 Some of what it needs is already there:
 
