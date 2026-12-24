@@ -25,12 +25,26 @@ function stored(): string | null {
   }
 }
 
-export const browserLocale = (): Locale =>
-  chooseLocale({
-    search: window.location.search,
-    stored: stored(),
-    preferred: navigator.languages,
-  })
+function remember(locale: Locale): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, locale)
+  } catch {
+    // Blocked storage: nothing to remember it in.
+  }
+}
+
+/**
+ * The language to start in. One that came in the address counts as a choice: the next page
+ * is opened without it, and must not go back to another language.
+ */
+export function browserLocale(): Locale {
+  const { search } = window.location
+  const locale = chooseLocale({ search, stored: stored(), preferred: navigator.languages })
+  if (new URLSearchParams(search).has('lang')) remember(locale)
+  // Before the first render, so nothing is ever read out with the wrong voice.
+  document.documentElement.lang = locale
+  return locale
+}
 
 export function I18nProvider({ initial, children }: { initial: Locale; children: ReactNode }) {
   const [locale, setLocale] = useState(initial)
@@ -46,11 +60,7 @@ export function I18nProvider({ initial, children }: { initial: Locale; children:
       m: MESSAGES[locale],
       setLocale(next) {
         setLocale(next)
-        try {
-          localStorage.setItem(STORAGE_KEY, next)
-        } catch {
-          // Blocked storage: nothing to remember it in.
-        }
+        remember(next)
       },
     }),
     [locale],

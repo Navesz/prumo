@@ -380,6 +380,40 @@ jobs:
           docker image ls prumo-prumo
           docker compose down --volumes
 
+  site-smoke:
+    # The public price index, built from the recorded answers of the tests and opened in
+    # a browser. No provider is asked anything. index.yml runs the same three commands
+    # with live prices once a day, and there a broken page is not published.
+    name: site-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run site:data -- --recorded
+
+      - run: npm run site:build
+
+      - run: npm run site:check -- --photos photos
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: site-photos-${{ github.run_id }}
+          path: photos
+          retention-days: 7
+          if-no-files-found: ignore
+
   dev-smoke:
     # The other path through the README: working on the code. Same idea as the job
     # above, with the commands from CONTRIBUTING.md.

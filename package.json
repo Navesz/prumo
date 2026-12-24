@@ -37,6 +37,9 @@
     "segredo": "node ferramental/segredo/varrer-segredo.mjs",
     "backup": "node scripts/backup.mjs",
     "preparar": "node ferramental/hooks/instalar.mjs",
+    "site:data": "tsc -b apps/server && node scripts/build-catalog.mjs",
+    "site:build": "tsc -b && node scripts/build-site.mjs",
+    "site:check": "node scripts/check-site.mjs",
     "coletar": "tsc -b apps/server && node --env-file-if-exists=.env scripts/coletar.mjs"
   },
   "devDependencies": {
