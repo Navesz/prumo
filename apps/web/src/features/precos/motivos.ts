@@ -3,7 +3,7 @@ import type { Entry, Motivo } from './agrupar.js'
 /**
  * As palavras para o que falta ao lado de um preço, e para o que ele supõe.
  *
- * A tela tinha uma só: "não publicado". Ela estava em 481 modelos do fal que tinham
+ * A tela tinha uma só: "não publicado". Ela estava em 485 modelos do fal que tinham
  * preço publicado, só que por token, por segundo de GPU ou numa frase que ninguém
  * daqui lia. Dizer que o outro esconde o preço quando fomos nós que não lemos é a
  * pior mentira que um índice de preço pode contar.

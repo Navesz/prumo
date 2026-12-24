@@ -4,7 +4,7 @@ import { sql, type Kysely } from 'kysely'
  * Why a price is missing, and what a price assumes.
  *
  * Until here a model without a price was a model without a row in `price`, and the
- * screen filled the silence with "this provider does not publish one". For 481 fal
+ * screen filled the silence with "this provider does not publish one". For 485 fal
  * models that was false. `unpriced_reason` is the collector saying what it found, and
  * `unpriced_source` is the page where it looked.
  *

@@ -30,7 +30,7 @@ export interface CollectedPrice {
  * A model that was read and has no price to compare, and why.
  *
  * "This provider does not publish a price" is a claim about somebody else's company. It
- * was on screen for 481 fal models that all had one, in words this code did not read. So
+ * was on screen for 485 fal models that all had one, in words this code did not read. So
  * a missing price always says which kind of missing it is.
  */
 export interface Unpriced {

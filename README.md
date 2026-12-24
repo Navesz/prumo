@@ -51,20 +51,20 @@ this section will say so with a version number.
 
 **The same model costs different money at different providers, and it is not a rounding
 difference.** Two providers, one shared catalogue, read from their own public price pages
-on 2026-08-24:
+on 2026-12-24:
 
-| Model, 1024×1024 | DeepInfra                                                       | Together              | Gap                                 |
-| ---------------- | --------------------------------------------------------------- | --------------------- | ----------------------------------- |
-| FLUX.2 [pro]     | $0.015 / image                                                  | $0.03 / image         | **2.0×**                            |
-| FLUX.2 [dev]     | `$0.01 × (w/1024) × (h/1024) × (steps/28)` → $0.010 at 28 steps | $0.0154 / image       | **1.5×**                            |
-| FLUX.1 [schnell] | `$0.0005 × (w/1024) × (h/1024) × steps` → $0.0020 at 4 steps    | $0.0027 / image       | **1.35×**                           |
-| FLUX1.1 [pro]    | $0.04 / image                                                   | $0.04 / **megapixel** | equal at 1 MP, **2×** apart at 2 MP |
+| Model, 1024×1024  | [DeepInfra](https://deepinfra.com/models/text-to-image)          | [fal](https://fal.ai/pricing) | Gap                                 |
+| ----------------- | ---------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
+| FLUX.2 [klein] 4B | `$0.014 × (w/1024) × (h/1024)`                                   | $0.005 / megapixel            | **2.8×**                            |
+| FLUX.1 [dev]      | `$0.009 × (w/1024) × (h/1024) × (steps/25)` → $0.009 at 25 steps | $0.025 / megapixel            | **2.8×**                            |
+| FLUX.1 [schnell]  | `$0.0005 × (w/1024) × (h/1024) × steps` → $0.0020 at 4 steps     | $0.003 / megapixel            | **1.5×**                            |
+| FLUX.2 [pro]      | $0.03 for the first megapixel                                    | $0.03 for the first megapixel | same price                          |
+| FLUX1.1 [pro]     | $0.04 / image                                                    | $0.04 / **megapixel**         | equal at 1 MP, **2×** apart at 2 MP |
 
-Sources: `deepinfra.com/pricing`, `together.ai/pricing`, both read on 2026-08-24, method
-`doc` — read from documentation, never called with a real key, never measured. They may
+Read from each model's page, never called with a real key, never measured. They may
 already be stale as you read this, which is the whole reason every price row in Prumo
-carries `fonte`, `coletado_em` and `metodo`, and drops out of the ranking automatically
-after 30 days.
+carries its source, its date and how it was read, and drops out of the ranking
+automatically after 30 days.
 
 That last row is the part a spreadsheet gets wrong. **Price is a formula, not a float.**
 DeepInfra bills FLUX.1[dev] as `$0.009 × (w/1024) × (h/1024) × (iters/25)`; Together bills

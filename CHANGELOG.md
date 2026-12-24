@@ -21,11 +21,16 @@ passes, and it gets its own section here.
 - Vendored `ferramental/`, copied from `Navesz/alicerce`: `verificar` (the single command that decides whether a task is done), `fronteiras` (layer rules with a planted violation proving each one fails), `segredo` (credential scan over tracked files), `elos`, `portao` and the git hooks. Plain Node, zero dependencies, names kept in Portuguese so it can be resynchronised with its origin.
 - `node scripts/create-env.mjs` writes `.env` with two new secrets, and never replaces one that is already there.
 - `npm run backup` dumps the compose database into `backups/`, reads the file back to the end, and leaves the KEK out. `SECURITY.md` has the restore commands.
+- Each cost says what it assumes: how many steps, which mode, and whether the picture an edit starts from is included. Each model without one says why, with one of six reasons ([ADR 0015](adr/0015-a-price-is-read-whole-or-not-at-all.md)).
+- `npm run coletar` refuses a reading that lost more than 30% of a provider's prices, exits with 1 when a provider could not be read, and retires models that are gone.
 - Two CI jobs that follow the documentation. `compose-smoke` runs the README quick start, creates an account, restarts, stops the database and restores a backup. `dev-smoke` runs the development commands.
 - Licensing and provenance: Apache-2.0 for the code (`LICENSE`), CC BY 4.0 for the price catalogue (`LICENSE-DATA`), the dependency and service boundaries in `THIRD_PARTY.md` — which records `axios` as prohibited, the thirteen providers as the user's own contracts, and the correction channel for a wrong price — and `CITATION.cff`.
 
 ### Changed
 
+- The price index runs each model at its own step count instead of 25 for all, and `steps` in `GET /api/catalog` is optional. The contract is 0.3.0.
+- Image tools such as film grain and background removal are behind a filter, apart from the models that make a picture.
+- Upgrading closes the fal and DeepInfra prices already stored, because the old readings cannot be told apart from the good ones. Run `npm run coletar` afterwards.
 - Signing in needs HTTPS outside localhost, and the page says so before it asks for a password. `PRUMO_URL_PUBLICA` holds the address; with an `https://` one, cookies are `Secure` and HSTS is on. The price index opens on any address ([ADR 0014](adr/0014-the-operator-states-the-address.md)).
 - `X-Forwarded-*` headers count only from the addresses in the new `PRUMO_TRUSTED_PROXIES`, which is empty by default. An instance behind a proxy has to set it.
 - Readiness is at `/saude/pronto`, next to `/saude/vivo`, and answers 503 when the database does not answer within three seconds. The copies of both under `/api` are gone.
@@ -37,6 +42,11 @@ passes, and it gets its own section here.
 
 ### Fixed
 
+- Prices at DeepInfra follow what its own pages say. FLUX.1 [schnell] was shown at the price of one step and FLUX.2 [pro] at half price; 17 withdrawn models were still listed, one of them as the cheapest of all.
+- A surcharge at fal is no longer taken for the price. Nano Banana 2 showed $0.015, which is what a web search adds, and costs $0.08.
+- The 344 fal models shown as "this provider does not publish a price" are read from the page where fal publishes it.
+- A row compares one model with itself. Qwen-Image was in one row with Qwen-Image-3.0-Pro, and FLUX.1 [dev] with three models built on top of it.
+- A price older than 30 days no longer leads the ranking.
 - `npm run dev`, `npm run migrar` and `npm run coletar` start on a fresh clone and read `.env`.
 - The page opens over plain HTTP at any address, not only on localhost.
 - The server keeps running when Postgres restarts, and reconnects by itself.

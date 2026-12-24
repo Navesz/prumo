@@ -51,19 +51,19 @@ seção vai dizer isso com um número de versão.
 
 **O mesmo modelo custa dinheiro diferente em provedores diferentes, e não é diferença de
 arredondamento.** Dois provedores, um catálogo em comum, lidos das próprias páginas
-públicas de preço em 24/08/2026:
+públicas de preço em 24/12/2026:
 
-| Modelo, 1024×1024 | DeepInfra                                                            | Together                 | Diferença                                  |
-| ----------------- | -------------------------------------------------------------------- | ------------------------ | ------------------------------------------ |
-| FLUX.2 [pro]      | US$ 0,015 / imagem                                                   | US$ 0,03 / imagem        | **2,0×**                                   |
-| FLUX.2 [dev]      | `$0.01 × (w/1024) × (h/1024) × (passos/28)` → US$ 0,010 em 28 passos | US$ 0,0154 / imagem      | **1,5×**                                   |
-| FLUX.1 [schnell]  | `$0.0005 × (w/1024) × (h/1024) × passos` → US$ 0,0020 em 4 passos    | US$ 0,0027 / imagem      | **1,35×**                                  |
-| FLUX1.1 [pro]     | US$ 0,04 / imagem                                                    | US$ 0,04 / **megapixel** | igual em 1 MP, **2×** de diferença em 2 MP |
+| Modelo, 1024×1024 | [DeepInfra](https://deepinfra.com/models/text-to-image)               | [fal](https://fal.ai/pricing)    | Diferença                                  |
+| ----------------- | --------------------------------------------------------------------- | -------------------------------- | ------------------------------------------ |
+| FLUX.2 [klein] 4B | `$0.014 × (w/1024) × (h/1024)`                                        | US$ 0,005 / megapixel            | **2,8×**                                   |
+| FLUX.1 [dev]      | `$0.009 × (w/1024) × (h/1024) × (passos/25)` → US$ 0,009 em 25 passos | US$ 0,025 / megapixel            | **2,8×**                                   |
+| FLUX.1 [schnell]  | `$0.0005 × (w/1024) × (h/1024) × passos` → US$ 0,0020 em 4 passos     | US$ 0,003 / megapixel            | **1,5×**                                   |
+| FLUX.2 [pro]      | US$ 0,03 pelo primeiro megapixel                                      | US$ 0,03 pelo primeiro megapixel | mesmo preço                                |
+| FLUX1.1 [pro]     | US$ 0,04 / imagem                                                     | US$ 0,04 / **megapixel**         | igual em 1 MP, **2×** de diferença em 2 MP |
 
-Fontes: `deepinfra.com/pricing`, `together.ai/pricing`, ambas lidas em 24/08/2026, método
-`doc` — lido de documentação, nunca chamado com chave real, nunca medido. Podem já estar
-velhas enquanto você lê, que é exatamente a razão de toda linha de preço do Prumo carregar
-`fonte`, `coletado_em` e `metodo` e sair do ranking sozinha depois de 30 dias.
+Lidos da página de cada modelo, nunca chamados com chave real, nunca medidos. Podem já
+estar velhos enquanto você lê, que é exatamente a razão de toda linha de preço do Prumo
+carregar a fonte, a data e como foi lida, e sair do ranking sozinha depois de 30 dias.
 
 A última linha é a parte que uma planilha erra. **Preço é fórmula, não float.** A DeepInfra
 cobra o FLUX.1[dev] como `$0.009 × (w/1024) × (h/1024) × (iters/25)`; a Together cobra o
