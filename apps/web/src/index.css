@@ -13,6 +13,7 @@
  */
 @import './styles/shadcn-tailwind.css';
 @import 'tw-animate-css';
+@import './price-index/price-index.css';
 
 /*
  * Auto-hospedado, não Google Fonts. Uma folha de estilo buscada num terceiro a

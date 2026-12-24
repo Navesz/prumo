@@ -60,6 +60,7 @@ export interface CatalogDocument {
     readonly name: string
     readonly url: string
     readonly models: number
+    /** The ones with a `usdPerImage`. */
     readonly priced: number
     readonly readAt: string | null
     readonly refused: { readonly at: string; readonly why: string } | null
@@ -103,6 +104,8 @@ export function nanoToUsd(nano: bigint): string {
 const iso = (when: Date | null): string | null => when?.toISOString() ?? null
 
 export function toDocument(catalog: Catalog): CatalogDocument {
+  const rows = catalog.models.map((model) => toModelJson(model, catalog.generatedAt))
+
   return {
     schemaVersion: SCHEMA_VERSION,
     generatedAt: catalog.generatedAt.toISOString(),
@@ -112,13 +115,13 @@ export function toDocument(catalog: Catalog): CatalogDocument {
     documentation: 'https://github.com/Navesz/prumo/blob/main/packages/catalog/README.md',
     reference: { width: REFERENCE_TARGET.width, height: REFERENCE_TARGET.height, images: 1 },
     providers: catalog.providers.map((reading) => {
-      const models = catalog.models.filter((m) => m.provider === reading.id)
+      const models = rows.filter((row) => row.provider === reading.id)
       return {
         id: reading.id,
         name: providerName(reading.id),
         url: READ_PROVIDERS.find((p) => p.id === reading.id)?.url ?? '',
         models: models.length,
-        priced: models.filter((m) => m.price !== null).length,
+        priced: models.filter((row) => row.usdPerImage !== null).length,
         readAt: iso(reading.readAt),
         refused: reading.refused && {
           at: reading.refused.at.toISOString(),
@@ -127,7 +130,7 @@ export function toDocument(catalog: Catalog): CatalogDocument {
       }
     }),
     notRead: UNREAD_PROVIDERS.map(({ id, name }) => ({ id, name })),
-    models: catalog.models.map((model) => toModelJson(model, catalog.generatedAt)),
+    models: rows,
   }
 }
 

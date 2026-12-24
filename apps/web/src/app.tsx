@@ -1,29 +1,37 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, formatUsd } from './api.js'
+import { api } from './api.js'
+import { apiData } from './api-catalog.js'
 import { newCommandId } from './command-id.js'
 import { Credentials } from './credentials.js'
-import { Indice } from './features/precos/indice.js'
+import { Failure } from './failure.js'
+import { Rich, useI18n } from './i18n/index.js'
+import { Masthead } from './masthead.js'
+import { ModelPage } from './price-index/model-page.js'
+import { money } from './price-index/money.js'
+import { PriceIndex } from './price-index/price-index.js'
+import { slugIn } from './price-index/slug.js'
 
 /**
- * The shape of the product, in the order a person actually needs it.
+ * A self-hosted instance: the price index, and behind a sign-in the keys and the caps.
  *
- * First the prices, with no account and no key: that is what tells you which
- * providers are worth opening an account with. Keys and spending caps live under
- * Settings, behind a sign-in, because they are what you do AFTER deciding.
- *
- * The previous version had this backwards — the first thing on screen was a form
- * asking for an API key, before giving anybody a reason to hand one over.
+ * Prices come first, with no account and no key. They are what tells somebody which
+ * provider is worth an account, and keys and caps are what comes after that decision.
  */
 
 const keys = {
   me: ['me'] as const,
   budgets: ['budgets'] as const,
+  catalog: ['catalog'] as const,
 }
 
 type Screen = 'index' | 'settings'
 
+/** Once per visit. The page is not open for thirty days. */
+const NOW = new Date()
+
 export function App() {
+  const { m } = useI18n()
   const [screen, setScreen] = useState<Screen>('index')
 
   const session = useQuery({
@@ -35,40 +43,67 @@ export function App() {
   const user = session.data?.user ?? null
 
   return (
-    <div className="min-h-dvh px-5 py-8 sm:px-8">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-baseline gap-3">
-              <h1 className="text-3xl font-semibold tracking-tight">Prumo</h1>
-              <span className="font-mono text-xs text-primary">M3</span>
-            </div>
-            <p className="max-w-xl text-sm text-muted-foreground">
-              O preço real de gerar imagem com IA. Nenhuma geração existe ainda — é o próximo marco.
-            </p>
-          </div>
+    <div className="page">
+      <Masthead home="/">
+        <nav className="flex items-center gap-1 text-sm">
+          <Tab active={screen === 'index'} onClick={() => setScreen('index')}>
+            {m.app.prices}
+          </Tab>
+          <Tab active={screen === 'settings'} onClick={() => setScreen('settings')}>
+            {m.app.settings}
+          </Tab>
+        </nav>
+      </Masthead>
 
-          <nav className="flex items-center gap-2 text-sm">
-            <Tab active={screen === 'index'} onClick={() => setScreen('index')}>
-              Preços
-            </Tab>
-            <Tab active={screen === 'settings'} onClick={() => setScreen('settings')}>
-              Configurações
-            </Tab>
-          </nav>
-        </header>
-
+      <main>
         {screen === 'index' ? (
-          <Indice />
-        ) : user ? (
-          <Settings user={user} />
-        ) : session.data?.httpsRequired ? (
-          <HttpsRequired />
+          <Prices />
         ) : (
-          <SignedOut registrationOpen={session.data?.registrationOpen ?? false} />
+          <div className="mx-auto max-w-3xl py-8">
+            {user ? (
+              <Settings user={user} />
+            ) : session.data?.httpsRequired ? (
+              <HttpsRequired />
+            ) : (
+              <SignedOut registrationOpen={session.data?.registrationOpen ?? false} />
+            )}
+          </div>
         )}
-      </div>
+      </main>
     </div>
+  )
+}
+
+function Prices() {
+  const { m } = useI18n()
+  const catalog = useQuery({ queryKey: keys.catalog, queryFn: apiData, staleTime: 5 * 60_000 })
+  const slug = slugIn(window.location.pathname.slice(1))
+  const { search } = window.location
+
+  if (catalog.isPending) {
+    return (
+      <p className="empty" role="status">
+        {m.states.loading}
+      </p>
+    )
+  }
+  if (catalog.isError) {
+    return (
+      <div className="empty" role="alert">
+        <p>
+          <strong>{m.states.failed}</strong>
+        </p>
+        <p>{m.states.failedHint}</p>
+        <button type="button" className="link" onClick={() => void catalog.refetch()}>
+          {m.states.retry}
+        </button>
+      </div>
+    )
+  }
+  return slug === null ? (
+    <PriceIndex data={catalog.data} now={NOW} search={search} />
+  ) : (
+    <ModelPage data={catalog.data} slug={slug} now={NOW} search={search} />
   )
 }
 
@@ -77,6 +112,7 @@ function Panel({ children }: { children: React.ReactNode }) {
 }
 
 function Settings({ user }: { user: { email: string; role: string; timezone: string } }) {
+  const { m } = useI18n()
   const queryClient = useQueryClient()
 
   const budgets = useQuery({ queryKey: keys.budgets, queryFn: () => api.budget.list() })
@@ -101,7 +137,7 @@ function Settings({ user }: { user: { email: string; role: string; timezone: str
             onClick={() => signOut.mutate()}
             className="min-h-10 rounded-lg border border-input px-3 text-sm"
           >
-            Sair
+            {m.app.signOut}
           </button>
         </div>
       </Panel>
@@ -109,14 +145,11 @@ function Settings({ user }: { user: { email: string; role: string; timezone: str
       <Credentials />
 
       <Panel>
-        <h2 className="mb-1 text-sm font-medium">Tetos de gasto</h2>
-        <p className="mb-4 text-xs text-muted-foreground">
-          Uma conta nova começa com teto zero. Nada é gasto até alguém escrever um número — o
-          contrário seria um sistema que gasta dinheiro que ninguém autorizou.
-        </p>
+        <h2 className="mb-1 text-sm font-medium">{m.app.caps}</h2>
+        <p className="mb-4 text-xs text-muted-foreground">{m.app.capsText}</p>
 
         {budgets.isPending ? (
-          <p className="text-sm text-muted-foreground">Carregando…</p>
+          <p className="text-sm text-muted-foreground">{m.app.loading}</p>
         ) : (
           <ul className="flex flex-col gap-3">
             {budgets.data?.budgets.map((budget) => (
@@ -134,30 +167,35 @@ function Settings({ user }: { user: { email: string; role: string; timezone: str
  * by then the password would already have crossed the network in the clear.
  */
 function HttpsRequired() {
+  const { m } = useI18n()
   return (
     <Panel>
-      <h2 className="mb-1 text-sm font-medium">Para entrar, abra por HTTPS</h2>
+      <h2 className="mb-1 text-sm font-medium">{m.app.httpsTitle}</h2>
       <p className="max-w-prose text-sm text-muted-foreground">
-        Esta página veio por HTTP comum, e a senha passaria pela rede sem cifra. Entre por um
-        endereço <code className="font-mono">https://</code> ou na própria máquina onde o Prumo
-        roda. O índice de preços continua aberto.
+        <Rich
+          text={m.app.httpsText}
+          parts={{ scheme: <code className="font-mono">https://</code> }}
+        />
       </p>
       <p className="mt-3 max-w-prose text-xs text-muted-foreground">
-        Quem cuida desta instância define o endereço em{' '}
-        <code className="font-mono">PRUMO_URL_PUBLICA</code>.
+        <Rich
+          text={m.app.httpsOperator}
+          parts={{ variable: <code className="font-mono">PRUMO_URL_PUBLICA</code> }}
+        />
       </p>
     </Panel>
   )
 }
 
 function SignedOut({ registrationOpen }: { registrationOpen: boolean }) {
+  const { m } = useI18n()
   const queryClient = useQueryClient()
   const [mode, setMode] = useState<'sign-in' | 'register'>(
     registrationOpen ? 'register' : 'sign-in',
   )
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const submit = useMutation({
     retry: false,
@@ -176,26 +214,21 @@ function SignedOut({ registrationOpen }: { registrationOpen: boolean }) {
       setError(null)
       await queryClient.invalidateQueries()
     },
-    onError: (cause: unknown) => {
-      setError(cause instanceof Error ? cause.message : 'Algo falhou. Tente de novo.')
-    },
+    onError: setError,
   })
 
   return (
     <Panel>
-      <p className="mb-4 text-xs text-muted-foreground">
-        A conta serve para guardar chave e teto de gasto. O índice de preços continua aberto sem
-        ela.
-      </p>
+      <p className="mb-4 text-xs text-muted-foreground">{m.app.accountText}</p>
 
       <div className="mb-4 flex gap-2 text-sm">
         {registrationOpen && (
           <Tab active={mode === 'register'} onClick={() => setMode('register')}>
-            Criar conta
+            {m.app.register}
           </Tab>
         )}
         <Tab active={mode === 'sign-in'} onClick={() => setMode('sign-in')}>
-          Entrar
+          {m.app.signIn}
         </Tab>
       </div>
 
@@ -207,7 +240,7 @@ function SignedOut({ registrationOpen }: { registrationOpen: boolean }) {
         }}
       >
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground">E-mail</span>
+          <span className="text-xs text-muted-foreground">{m.app.email}</span>
           <input
             type="email"
             autoComplete="email"
@@ -219,7 +252,7 @@ function SignedOut({ registrationOpen }: { registrationOpen: boolean }) {
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground">Senha</span>
+          <span className="text-xs text-muted-foreground">{m.app.password}</span>
           <input
             type="password"
             autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
@@ -229,7 +262,7 @@ function SignedOut({ registrationOpen }: { registrationOpen: boolean }) {
             onChange={(event) => setPassword(event.target.value)}
             className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm"
           />
-          <span className="text-xs text-muted-foreground">Mínimo de 12 caracteres.</span>
+          <span className="text-xs text-muted-foreground">{m.app.passwordHint}</span>
         </label>
 
         <button
@@ -237,14 +270,10 @@ function SignedOut({ registrationOpen }: { registrationOpen: boolean }) {
           disabled={submit.isPending}
           className="mt-1 rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
         >
-          {submit.isPending ? 'Enviando…' : mode === 'register' ? 'Criar conta' : 'Entrar'}
+          {submit.isPending ? m.app.sending : mode === 'register' ? m.app.register : m.app.signIn}
         </button>
 
-        {error && (
-          <p role="status" aria-live="polite" className="text-sm text-(--color-falha-fg)">
-            {error}
-          </p>
-        )}
+        {error !== null && <Failure cause={error} />}
       </form>
     </Panel>
   )
@@ -260,8 +289,10 @@ function BudgetRow({
     reservedNanoUsd: string
   }
 }) {
+  const { m, locale } = useI18n()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState('')
+  const usd = (nano: string) => money(BigInt(nano), 2, locale)
 
   const save = useMutation({
     retry: false,
@@ -277,10 +308,13 @@ function BudgetRow({
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 first:border-t-0 first:pt-0">
       <div>
-        <p className="text-sm">{budget.period === 'month' ? 'Mês' : 'Dia'}</p>
+        <p className="text-sm">{m.app[budget.period]}</p>
         <p className="font-mono text-xs text-muted-foreground">
-          gasto {formatUsd(budget.spentNanoUsd)} · reservado {formatUsd(budget.reservedNanoUsd)} ·
-          teto {formatUsd(budget.capNanoUsd)}
+          {m.app.capLine(
+            usd(budget.spentNanoUsd),
+            usd(budget.reservedNanoUsd),
+            usd(budget.capNanoUsd),
+          )}
         </p>
       </div>
 
@@ -294,7 +328,7 @@ function BudgetRow({
         <input
           inputMode="decimal"
           placeholder="10.00"
-          aria-label={`Novo teto em dólares para ${budget.period === 'month' ? 'o mês' : 'o dia'}`}
+          aria-label={m.app.newCap[budget.period]}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           className="w-24 min-h-10 rounded-lg border border-input bg-background px-2 text-right font-mono text-sm tabular-nums"
@@ -304,9 +338,10 @@ function BudgetRow({
           disabled={save.isPending}
           className="min-h-10 rounded-lg border border-input px-3 text-sm disabled:opacity-60"
         >
-          Salvar
+          {m.app.save}
         </button>
       </form>
+      {save.isError && <Failure cause={save.error} otherwise={m.app.capFormat} />}
     </li>
   )
 }
@@ -325,12 +360,10 @@ function Tab({
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={
-        // Estado por COR SOZINHA a 1,42:1 não identifica nada (WCAG 1.4.11 pede
-        // 3:1). A aba ativa ganha peso, cor de tinta cheia e uma régua de latão
-        // embaixo — três canais, nenhum deles só matiz.
+        // Never by colour alone: the active tab also gains weight and a brass rule.
         active
-          ? 'min-h-10 rounded-lg border-b-2 border-primary px-3 font-medium text-foreground'
-          : 'min-h-10 rounded-lg border-b-2 border-transparent px-3 text-muted-foreground hover:text-foreground'
+          ? 'min-h-10 border-b-2 border-primary px-3 font-medium text-foreground'
+          : 'min-h-10 border-b-2 border-transparent px-3 text-muted-foreground hover:text-foreground'
       }
     >
       {children}
@@ -341,7 +374,7 @@ function Tab({
 /** "10.50" → "10500000000". No float ever enters the pipeline. */
 function usdToNano(usd: string): string {
   const match = /^(\d+)(?:[.,](\d{1,9}))?$/.exec(usd)
-  if (!match) throw new Error('Escreva um valor como 10.50')
+  if (!match) throw new Error('Not an amount in dollars')
 
   const whole = BigInt(match[1] ?? '0')
   const fraction = BigInt((match[2] ?? '').padEnd(9, '0'))
