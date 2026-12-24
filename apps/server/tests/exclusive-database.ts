@@ -1,6 +1,42 @@
 import { createPool } from '../src/db/connection.js'
 
 /**
+ * Which database the suite may use, or '' when there is none to be found.
+ *
+ * Never the one in DATABASE_URL, unless its name already says it is for tests. The
+ * suite starts by emptying the users table, and in a normal .env that variable
+ * names the database `npm run dev` and the compose stack keep accounts and stored
+ * keys in. `prumo` becomes `prumo_test`, next to it on the same server.
+ */
+export function testDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  if (env.DATABASE_URL_TEST) return env.DATABASE_URL_TEST
+  if (!env.DATABASE_URL) return ''
+
+  const url = new URL(env.DATABASE_URL)
+  if (!url.pathname.endsWith('_test')) url.pathname += '_test'
+  return url.href
+}
+
+/** Creates that database on the first run. Throws when no Postgres answers. */
+export async function ensureTestDatabase(connectionString: string): Promise<void> {
+  const server = new URL(connectionString)
+  const name = decodeURIComponent(server.pathname.slice(1))
+  server.pathname = '/postgres'
+
+  const pool = createPool({
+    connectionString: server.href,
+    applicationName: 'prumo-test-create',
+    max: 1,
+  })
+  try {
+    const found = await pool.query('SELECT 1 FROM pg_database WHERE datname = $1', [name])
+    if (found.rowCount === 0) await pool.query(`CREATE DATABASE "${name.replaceAll('"', '""')}"`)
+  } finally {
+    await pool.end()
+  }
+}
+
+/**
  * One test file at a time owns the test database.
  *
  * `database.test.ts` empties the users table before it starts. Any other file

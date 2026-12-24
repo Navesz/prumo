@@ -10,9 +10,9 @@ import { createUnitOfWork } from '../src/db/unit-of-work.js'
 import { createFakeVerifier } from '../src/providers/verify.js'
 import { createIds } from '../src/security/identity.js'
 import { createEnvVault } from '../src/vault/index.js'
-import { claimTestDatabase } from './exclusive-database.js'
+import { claimTestDatabase, ensureTestDatabase, testDatabaseUrl } from './exclusive-database.js'
 
-const url = process.env.DATABASE_URL_TEST ?? process.env.DATABASE_URL ?? ''
+const url = testDatabaseUrl()
 let reachable = false
 let releaseDatabase = async (): Promise<void> => undefined
 
@@ -48,6 +48,7 @@ const SECRET = `r8_${'K7nQ2xVb9mZa4Lp8Ts6Wc1Yd3Fe5Gh'.repeat(1)}`
 beforeAll(async () => {
   if (url === '') return
   try {
+    await ensureTestDatabase(url)
     await sql`SELECT 1`.execute(adminDb)
     reachable = true
   } catch {
